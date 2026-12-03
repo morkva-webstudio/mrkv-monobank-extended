@@ -29,15 +29,9 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         $this->has_fields = true;
         $this->method_title = __('morkva Plata by Mono Extended', 'morkva-monobank-extended');
         $this->method_description = __('Accept credit card payments on your website via morkva Monobank payment gateway.', 'morkva-monobank-extended');
-        $this->supports = array('refunds', 'subscriptions', 'products', 'subscription_cancellation', 
-               'subscription_suspension', 
-               'subscription_reactivation',
-               'subscription_amount_changes',
-               'subscription_date_changes',
-               'subscription_payment_method_change',
-               'subscription_payment_method_change_customer',
-               'subscription_payment_method_change_admin',
-               'multiple_subscriptions');
+        # Subscriptions work through Subscriptions for WooCommerce (WP Swings, its own filter in class-morkva-mono-subscribe.php).
+        # WooCommerce Subscriptions flags are not declared: free has no renewal handler for it.
+        $this->supports = array('refunds', 'products');
 
         # Load the settings
         $this->init_form_fields();
