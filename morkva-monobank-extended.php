@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: morkva Plata by Mono Extended
+ * Plugin Name: morkva Payment Gateway for Plata by Mono
  * Description: Краще ніж офіційний: інтернет-еквайринг.
  * Version: 1.6.17
  * Tested up to: 7.1

@@ -1,6 +1,6 @@
-=== morkva Plata by Mono Extended ===
+=== morkva Payment Gateway for Plata by Mono ===
 Contributors: bandido, dpmine
-Plugin Name: morkva Plata by Mono Extended
+Plugin Name: morkva Payment Gateway for Plata by Mono
 Tags: Plata, Моно, Монобанк, еквайринг
 Tested up to: 7.1
 Stable tag: 1.6.17
