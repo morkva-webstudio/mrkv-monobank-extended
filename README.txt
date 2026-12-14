@@ -2,7 +2,7 @@
 Contributors: bandido, dpmine
 Plugin Name: morkva Plata by Mono Extended
 Tags: Plata, Моно, Монобанк, еквайринг
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 1.6.17
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
