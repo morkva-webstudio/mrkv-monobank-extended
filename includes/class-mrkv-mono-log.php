@@ -1,6 +1,6 @@
 <?php
 /**
- * Centralized debug logging for morkva Plata by Mono Extended.
+ * Centralized debug logging for morkva Payment Gateway for Plata by Mono.
  *
  * All plugin logging goes through WooCommerce logger (WC > Status > Logs),
  * never into a file inside the plugin directory: such a file is downloadable

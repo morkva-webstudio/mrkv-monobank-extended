@@ -270,7 +270,7 @@ msgstr ""
 
 #. Name of the plugin
 #: includes/class-wc-morkva-mono-gateway.php:30
-msgid "morkva Plata by Mono Extended"
+msgid "morkva Payment Gateway for Plata by Mono"
 msgstr ""
 
 #: includes/class-wc-morkva-mono-gateway.php:224

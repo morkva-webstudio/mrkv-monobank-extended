@@ -27,7 +27,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         $this->id = 'morkva-monopay';
         $this->icon = $this->get_admin_icon_url();
         $this->has_fields = true;
-        $this->method_title = __('morkva Plata by Mono Extended', 'morkva-monobank-extended');
+        $this->method_title = __('morkva Payment Gateway for Plata by Mono', 'morkva-monobank-extended');
         $this->method_description = __('Accept credit card payments on your website via morkva Monobank payment gateway.', 'morkva-monobank-extended');
         $this->supports = array('refunds', 'products');
 

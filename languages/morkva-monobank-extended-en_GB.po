@@ -291,8 +291,8 @@ msgstr "morkva"
 #. Name of the plugin
 #: includes/class-wc-morkva-mono-gateway.php:30
 #| msgid "Morkva Plata by Mono Extended"
-msgid "morkva Plata by Mono Extended"
-msgstr "morkva Plata by Mono Extended"
+msgid "morkva Payment Gateway for Plata by Mono"
+msgstr "morkva Payment Gateway for Plata by Mono"
 
 #: includes/class-wc-morkva-mono-gateway.php:224
 msgid "National cashback"
