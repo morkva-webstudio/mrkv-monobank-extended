@@ -4,7 +4,7 @@
  * Description: Краще ніж офіційний: інтернет-еквайринг.
  * Version: 1.6.18
  * Requires at least: 5.2
- * Requires PHP: 7.1
+ * Requires PHP: 7.4
  * WC tested up to: 11.3
  * Author: morkva
  * Author URI: https://morkva.co.ua
