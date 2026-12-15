@@ -3,7 +3,7 @@ Contributors: bandido, dpmine
 Plugin Name: morkva Payment Gateway for Plata by Mono
 Tags: Plata, Моно, Монобанк, еквайринг
 Tested up to: 7.2
-Stable tag: 1.6.19
+Stable tag: 1.6.18
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,9 +71,6 @@ https://www.youtube.com/watch?v=nBNLgDvOBQc
 5. Вигляд веб кабінету монобанку де слід розпочинати активацію оплат на сайті.
 
 == Changelog ==
-
-= 1.6.19 =
-* [dev] підняли мінімальну версію PHP до 7.4
 
 = 1.6.18 =
 * [dev] перевірили сумісність з WordPress 7.2
