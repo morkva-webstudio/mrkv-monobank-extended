@@ -501,6 +501,13 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         if ( $mrkv_mono_callback && isset($mrkv_mono_callback['reference']) ) {
             
             $mrkv_mono_order_id = (int) $mrkv_mono_callback['reference'];
+
+            # One callback per order at a time. Not 200, so Monobank sends this one again
+            if ( ! mrkv_mono_lock_order( $mrkv_mono_order_id ) ) {
+                status_header( 503 );
+                return;
+            }
+
             $mrkv_mono_order    = wc_get_order( $mrkv_mono_order_id );
 
             if ( ! $mrkv_mono_order ) {
