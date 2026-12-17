@@ -319,7 +319,7 @@ if (!class_exists('MorkvaMonopayOrders'))
 		        {
 		        	# Get token by mono gateway
 		    		$wc_gateways      = WC()->payment_gateways();
-		    		$payment_gateways = $wc_gateways->get_available_payment_gateways();
+		    		$payment_gateways = $wc_gateways->payment_gateways();
 		    		$mono_payment_gateway = $payment_gateways['morkva-monopay'];
 		    		$mrkv_mono_token = $mono_payment_gateway->get_mrkv_mono_getToken();
 
@@ -363,7 +363,7 @@ if (!class_exists('MorkvaMonopayOrders'))
 		        {
 		        	# Get token by mono gateway
 		    		$wc_gateways      = WC()->payment_gateways();
-		    		$payment_gateways = $wc_gateways->get_available_payment_gateways();
+		    		$payment_gateways = $wc_gateways->payment_gateways();
 		    		$mono_payment_gateway = $payment_gateways['morkva-monopay'] ?? null;
 
 					if ( ! $mono_payment_gateway ) {
@@ -422,7 +422,7 @@ if (!class_exists('MorkvaMonopayOrders'))
 			{
 				# Get token by mono gateway
 	    		$wc_gateways      = WC()->payment_gateways();
-	    		$payment_gateways = $wc_gateways->get_available_payment_gateways();
+	    		$payment_gateways = $wc_gateways->payment_gateways();
 	    		$mono_payment_gateway = $payment_gateways['morkva-monopay'] ?? null;
 
 				if ( ! $mono_payment_gateway ) {
