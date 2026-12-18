@@ -2,7 +2,7 @@
 /**
  * Plugin Name: morkva Plata by Mono Extended
  * Description: Краще ніж офіційний: інтернет-еквайринг.
- * Version: 1.6.17
+ * Version: 1.6.18
  * Tested up to: 7.1
  * Requires at least: 5.2
  * Requires PHP: 7.1
