@@ -284,10 +284,20 @@ if (!class_exists('MorkvaMonopayOrders'))
 						$mrkv_mono_payment = new Morkva_Mono_Payment($mrkv_mono_token);
 						$mrkv_mono_payment->mrkv_mono_setOrder($mrkvmonoOrder);
 
-						$mrkv_mono_payment->mrkv_mono_hold_cancel(array("invoiceId" => $order->get_meta('mrkv_mopay_accuiring_invoice_id'),
-							"extRef" => (string)$order_id,));
+						# After the finalization the same request is a refund, so ask Monobank whether the money is still on hold
+						$mrkv_mono_invoice = $mrkv_mono_payment->mrkv_mono_get_invoice_status($order->get_meta('mrkv_mopay_accuiring_invoice_id'));
 
-						$order->add_order_note(__('Hold canceled', 'morkva-monobank-extended'));
+						if(isset($mrkv_mono_invoice->status) && $mrkv_mono_invoice->status == 'hold')
+						{
+							$mrkv_mono_payment->mrkv_mono_hold_cancel(array("invoiceId" => $order->get_meta('mrkv_mopay_accuiring_invoice_id'),
+								"extRef" => (string)$order_id,));
+
+							$order->add_order_note(__('Hold canceled', 'morkva-monobank-extended'));
+						}
+						elseif(!isset($mrkv_mono_invoice->status) && $order->get_meta('mrkv_mopay_accuiring_status') == 'hold')
+						{
+							$order->add_order_note(__('Hold cancellation error: ', 'morkva-monobank-extended') . ($mrkv_mono_invoice->errText ?? 'no invoice status from Monobank'));
+						}
 					}
 	    		}
             }
