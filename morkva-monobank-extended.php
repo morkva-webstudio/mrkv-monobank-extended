@@ -43,6 +43,9 @@ define('MORKVAMONOGATEWAY_VERSION', '1.6.18');
 # Require centralized debug logging (WC logger only, never a file in the plugin dir)
 require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-log.php';
 
+# Callbacks of one order are handled one by one
+require_once MORKVAMONOGATEWAY_DIR . 'includes/mrkv-mono-order-lock.php';
+
 # Add payment method to site
 add_action( 'plugins_loaded', 'mrkv_mono_init_mono_gateway_class', 11 );
 add_action( 'init', 'mrkv_mono_true_load_plugin_textdomain' );
