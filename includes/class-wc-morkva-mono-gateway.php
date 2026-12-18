@@ -482,6 +482,34 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
     /**
      * Callback success function
      * */
+    /**
+     * Monobank "reversed" webhook of a paid order: the money was returned in the monobank business cabinet.
+     * A note with the amount; the whole amount returned → "Refunded". A refund made in WooCommerce (through the plugin)
+     * ends with the same webhook: WooCommerce has noted it already, nothing is added.
+     *
+     * @param WC_Order $order Order
+     * @param array $callback Webhook data (amounts in kopecks)
+     */
+    private function mrkv_mono_reversed_callback( $order, $callback )
+    {
+        $amount       = isset($callback['amount']) ? (int) $callback['amount'] : (int) round( (float) $order->get_total() * 100 );
+        $final_amount = isset($callback['finalAmount']) ? (int) $callback['finalAmount'] : 0;
+        $returned     = max( 0, $amount - $final_amount ) / 100;
+
+        if ( $returned > 0 && (float) $order->get_total_refunded() + 0.005 >= $returned ) {
+            return;
+        }
+
+        /* translators: %s: returned amount */
+        $note = '[morkva plata] ' . sprintf( __( 'Monobank: %s returned to the buyer (refund in the monobank cabinet)', 'morkva-monobank-extended' ), number_format( $returned, 2, '.', '' ) . ' UAH' );
+
+        if ( $final_amount <= 0 && ! $order->has_status( 'refunded' ) ) {
+            $order->update_status( 'refunded', $note );
+        } else {
+            $order->add_order_note( $note );
+        }
+    }
+
     public function mrkv_mono_callback_success() 
     {   
         if ( isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'POST' ) {
@@ -514,7 +542,11 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 return;
             }
 
-            if ( $mrkv_mono_order->is_paid() ) {
+            # A reversal (refund in the monobank cabinet) of a paid order goes on to the checks below
+            $mrkv_mono_is_reversal = isset($mrkv_mono_callback['status']) && 'reversed' === $mrkv_mono_callback['status'];
+            $mrkv_mono_order_is_paid = $mrkv_mono_order->is_paid();
+
+            if ( $mrkv_mono_order_is_paid && ! $mrkv_mono_is_reversal ) {
                 return;
             }
 
@@ -561,6 +593,12 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                     'WebhookStatus' => $mrkv_mono_callback['status'],
                     'APIStatus'     => $real_status
                 ) );
+                return;
+            }
+
+            # Refund in the monobank cabinet, confirmed by the bank: a note, and "Refunded" when the whole amount is back
+            if ( $mrkv_mono_is_reversal && $mrkv_mono_order_is_paid ) {
+                $this->mrkv_mono_reversed_callback( $mrkv_mono_order, $mrkv_mono_callback );
                 return;
             }
 
