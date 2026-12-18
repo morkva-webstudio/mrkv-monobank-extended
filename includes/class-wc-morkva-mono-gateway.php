@@ -43,6 +43,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         # Include functions
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, array($this, 'process_admin_options'));
         add_action('woocommerce_api_morkva-monopay', array($this, 'mrkv_mono_callback_success'));
+        add_action('woocommerce_api_morkva-monopay-subscribe', array($this, 'mrkv_mono_subscribe_callback_success'));
 
         # Add payment image
         add_filter( 'woocommerce_gateway_icon', array( $this, 'morkva_monopay_gateway_icon' ), 100, 2 );
@@ -273,17 +274,15 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
     }
 
     /**
-     * Process the payment and return the result.
+     * Basket for Monobank: items with discounts, shipping when it is paid online, fees.
+     * The same at checkout and for subscription renewals.
      *
-     * @param int $order_id Order ID
-     * @return array Result query
+     * @param WC_Order $order Order
+     * @return array Basket
      */
-    public function process_payment( $order_id ) 
+    private function mrkv_mono_get_basket_order( $order )
     {
-        $mrkv_mono_token = $this->mrkv_mono_getToken();
-        $order = wc_get_order( $order_id );
         $basket_info = [];
-        $global_discounts = [];
 
         foreach ($order->get_items() as $item_id => $item) {
             $product = $item->get_product();
@@ -295,13 +294,14 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 "qty"     => (int) $item->get_quantity(),
                 "sum"     => $unit_sum,
                 "total"   => round($item->get_subtotal() * 100),
-                "code"    => $product->get_meta('mrkv_mono_product_code') ?: (string)$product_id,
+                "code"    => ( $product ? $product->get_meta('mrkv_mono_product_code') : '' ) ?: (string)$product_id,
                 "barcode" => get_post_meta($product_id, '_barcode', true) ?: '',
                 "unit"    => "шт.",
                 "discounts" => []
             ];
 
-            $image_id = $product->get_image_id();
+            # A product deleted after the order (long-running subscriptions) leaves the line without a product
+            $image_id = $product ? $product->get_image_id() : 0;
             if ($image_id) {
                 $item_data["icon"] = wp_get_attachment_image_url($image_id, 'full');
             }
@@ -354,6 +354,23 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 "discounts" => []
             ];
         }
+
+        return $basket_info;
+    }
+
+    /**
+     * Process the payment and return the result.
+     *
+     * @param int $order_id Order ID
+     * @return array Result query
+     */
+    public function process_payment( $order_id ) 
+    {
+        $mrkv_mono_token = $this->mrkv_mono_getToken();
+        $order = wc_get_order( $order_id );
+        $global_discounts = [];
+
+        $basket_info = $this->mrkv_mono_get_basket_order( $order );
 
         $mrkvmonoOrder = new Morkva_Mono_Order();
         $mrkvmonoOrder->mrkv_mono_setCurrency($order->get_currency());
@@ -514,7 +531,10 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 return;
             }
 
-            if ( $mrkv_mono_order->is_paid() ) {
+            $mrkv_mono_order_is_paid = $mrkv_mono_order->is_paid();
+
+            # Monobank may send the card token (subscriptions) after the payment itself: a paid order without a token still takes it
+            if ( $mrkv_mono_order_is_paid && ( $mrkv_mono_order->get_meta('mrkv_mopay_accuiring_card_token') || empty($mrkv_mono_callback['walletData']['cardToken']) ) ) {
                 return;
             }
 
@@ -561,6 +581,20 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                     'WebhookStatus' => $mrkv_mono_callback['status'],
                     'APIStatus'     => $real_status
                 ) );
+                return;
+            }
+
+            # A paid order only takes the card token, from the bank's own answer; the payment is not processed again
+            if ( $mrkv_mono_order_is_paid ) {
+                $wallet_data = isset( $remote_status_data->walletData ) ? (array) $remote_status_data->walletData : array();
+
+                if ( 'success' === $real_status && ! empty( $wallet_data['cardToken'] ) && ( ! isset( $wallet_data['status'] ) || 'failed' !== $wallet_data['status'] ) ) {
+                    $mrkv_mono_order->update_meta_data( 'mrkv_mopay_accuiring_card_token', $wallet_data['cardToken'] );
+                    if ( ! empty( $wallet_data['walletId'] ) ) {
+                        $mrkv_mono_order->update_meta_data( 'mrkv_mopay_accuiring_wallet_id', $wallet_data['walletId'] );
+                    }
+                    $mrkv_mono_order->save();
+                }
                 return;
             }
 
@@ -629,6 +663,16 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 }
             }
 
+            # Card token for subscription renewals (saveCardData at checkout)
+            if ( isset($mrkv_mono_callback['walletData']) && is_array($mrkv_mono_callback['walletData']) ) {
+                if ( ! empty($mrkv_mono_callback['walletData']['cardToken']) ) {
+                    $mrkv_mono_order->update_meta_data( 'mrkv_mopay_accuiring_card_token', $mrkv_mono_callback['walletData']['cardToken']);
+                }
+                if ( ! empty($mrkv_mono_callback['walletData']['walletId']) ) {
+                    $mrkv_mono_order->update_meta_data( 'mrkv_mopay_accuiring_wallet_id', $mrkv_mono_callback['walletData']['walletId']);
+                }
+            }
+
             $mrkv_mono_order->save();
 
             $amount               = isset($mrkv_mono_callback['amount']) ? $mrkv_mono_callback['amount'] : 0;
@@ -690,6 +734,63 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 if ( isset($woocommerce->cart) ) {
                     $woocommerce->cart->empty_cart();
                 }
+            }
+        }
+    }
+
+    public function mrkv_mono_subscribe_callback_success()
+    {
+        # Get content
+        $mrkv_mono_callback_json = @file_get_contents('php://input');
+
+        # Get callback data
+        $mrkv_mono_callback = json_decode($mrkv_mono_callback_json, true);
+
+        # Check callback data
+        if($mrkv_mono_callback){
+
+            # Get response
+            $mrkv_mono_response = new \MorkvaMonoGateway\Morkva_Mono_Response($mrkv_mono_callback);
+
+            if(isset($mrkv_mono_callback['reference']))
+            {
+                $mrkv_mono_order_id = (int)$mrkv_mono_response->mrkv_mono_getOrderId();
+
+                # One callback per order at a time. Not 200, so Monobank sends this one again
+                if ( ! mrkv_mono_lock_order( $mrkv_mono_order_id ) ) {
+                    status_header( 503 );
+                    return;
+                }
+
+                $mrkv_mono_order = new WC_Order( $mrkv_mono_order_id );
+                do_action('mrkv_mono_plata_callback', $mrkv_mono_order, $mrkv_mono_response, 'subscription');
+
+                $order_statsus_payment = $mrkv_mono_order->get_meta('mrkv_mono_subscribe_status');
+
+                if($order_statsus_payment && $order_statsus_payment == 'processing' && isset($mrkv_mono_callback['status']) && $mrkv_mono_callback['status'] == 'success')
+                {
+                    $mrkv_mono_order->update_meta_data( 'mrkv_mono_subscribe_status', 'success' );
+                    $mrkv_mono_order->save();
+                    $mrkv_mono_order->payment_complete();
+                }
+                elseif($order_statsus_payment && $order_statsus_payment == 'processing' && (isset($mrkv_mono_callback['status']) && $mrkv_mono_callback['status'] == 'failed' || isset($mrkv_mono_callback['status']) && $mrkv_mono_callback['status'] == 'failure'))
+                {
+                    if(isset($mrkv_mono_callback['failureReason']))
+                    {
+                        # Add message to order
+                        $mrkv_mono_order->add_order_note('failureReason: ' . wp_json_encode( $mrkv_mono_callback['failureReason'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
+                    }
+                    elseif(isset($mrkv_mono_callback['errText']))
+                    {
+                        # Add message to order
+                        $mrkv_mono_order->add_order_note('errText: ' . wp_json_encode( $mrkv_mono_callback['errText'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
+                    }
+                    $mrkv_mono_order->update_meta_data( 'mrkv_mono_subscribe_status', 'failed' );
+                    $new_status_name = wc_get_order_status_name('failed');
+                    $note_status = '[morkva plata] ' . __('Status changed to: ', 'morkva-monobank-extended') . $new_status_name;
+                    $mrkv_mono_order->update_status('failed', $note_status, true);
+                    $mrkv_mono_order->save();
+                }   
             }
         }
     }
@@ -905,33 +1006,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         $parent_order = wc_get_order( $wps_sfw_renewal_parent_order );
         if ($parent_order && $parent_order->get_meta('mrkv_mopay_accuiring_card_token')) 
         {
-            $mrkv_mono_basket_info = array();
-
-            $order_main_amount = 0;
-
-            # Loop all Cart data
-            foreach ($renewal_order->get_items() as $item_id => $item) 
-            {
-                $product = $item->get_product();
-                $_wps_sfw_product = get_post_meta( $product->get_id(), '_wps_sfw_product', true );
-
-                if( 'yes' == $_wps_sfw_product ) 
-                {
-                    $image = wp_get_attachment_image_src( get_post_thumbnail_id( $product->get_id() ), 'single-post-thumbnail' );
-
-                    # Set product data
-                    $mrkv_mono_basket_info[] = [
-                        "name" => $item->get_name(),
-                        "qty"  => $item->get_quantity(),
-                        "sum"  => round($item->get_total()*100) / intval($item->get_quantity()),
-                        "total"  => round($item->get_total()*100),
-                        "icon" => $image[0],
-                        "code" => "" . $product->get_id()
-                    ];
-
-                    $order_main_amount += intval($item->get_total()*100);
-                }
-            }
+            # Same basket as at checkout (items, shipping, fees), charge the renewal order total
+            $mrkv_mono_basket_info = $this->mrkv_mono_get_basket_order( $renewal_order );
 
             # Set order data to send query
             $mrkvmonoOrder = new Morkva_Mono_Order();
@@ -940,7 +1016,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             $mrkvmonoOrder->mrkv_mono_setCurrency($renewal_order->get_currency());
             $mrkvmonoOrder->mrkv_mono_setId($renewal_order->get_id());
             $mrkvmonoOrder->mrkv_mono_setReference($renewal_order->get_id());
-            $mrkvmonoOrder->mrkv_mono_setAmount($order_main_amount);
+            $mrkvmonoOrder->mrkv_mono_setAmount( round( $renewal_order->get_total() * 100 ) );
             $mrkvmonoOrder->mrkv_mono_setBasketOrder($mrkv_mono_basket_info);
 
             $email = $renewal_order->get_billing_email();
@@ -957,12 +1033,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             }
             $mrkvmonoOrder->mrkv_mono_setDestination( $mrkv_mono_destination );
 
-            # Check 
-            $web_url = get_site_url();
-            if($web_url){
-                $mrkvmonoOrder->mrkv_mono_setRedirectUrl($web_url . '/checkout/order-received/' . $renewal_order->get_id() . '/?key=' . $renewal_order->get_order_key());
-                $mrkvmonoOrder->mrkv_mono_setWebHookUrl(WC()->api_request_url('morkva-monopay-subscribe'));
-            }
+            $mrkvmonoOrder->mrkv_mono_setRedirectUrl(home_url( '/checkout/order-received/' . $renewal_order->get_id() . '/?key=' . $renewal_order->get_order_key() ));
+            $mrkvmonoOrder->mrkv_mono_setWebHookUrl(WC()->api_request_url('morkva-monopay-subscribe'));
 
             # Get user token
             $mrkv_mono_token = $this->mrkv_mono_getToken();
@@ -979,85 +1051,31 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             
             if(isset($mrkv_mono_invoice->status) && $mrkv_mono_invoice->status == 'success')
             {
+                $renewal_order->update_meta_data( 'mrkv_mono_subscribe_invoice', $mrkv_mono_invoice->invoiceId );
+                $renewal_order->update_meta_data( 'mrkv_mono_subscribe_status', 'success' );
+                $renewal_order->save();
                 return true;
             }
-
-            if(isset($mrkv_mono_invoice->status) && $mrkv_mono_invoice->status == 'processing')
+            elseif(isset($mrkv_mono_invoice->status) && $mrkv_mono_invoice->status == 'processing')
             {
                 $renewal_order->update_meta_data( 'mrkv_mono_subscribe_invoice', $mrkv_mono_invoice->invoiceId );
                 $renewal_order->update_meta_data( 'mrkv_mono_subscribe_status', 'processing' );
-
+                $renewal_order->update_status('pending', __('Waiting for Mono callback', 'morkva-monobank-extended'));
                 $renewal_order->save();
+                return 'processing';
 
-                sleep(15);
-
-                $mrkv_mono_url = 'https://api.monobank.ua/api/merchant/invoice/status?invoiceId=' . $mrkv_mono_invoice->invoiceId;
-
-                # Create request header
-                $mrkv_mono_headers = array(
-                    'Content-type'  => 'application/json',
-                    'X-Token' => $this->mrkv_mono_getToken(),
-                    'X-Cms' => 'morkva'
-                );
-
-                # Create request args
-                $mrkv_mono_args = array(
-                    'method'      => 'GET',
-                    'headers'     => $mrkv_mono_headers,
-                    'user-agent'  => 'WooCommerce/' . WC()->version,
-                );
-
-                # Send request
-                $mrkv_mono_request = wp_safe_remote_post($mrkv_mono_url, $mrkv_mono_args);
-
-                do_action('mrkv_mono_plata_callback', $renewal_order, $mrkv_mono_request, 'subscription');
-
-                $new_status_mono = '';
-
-                # Check request status
-                if ($mrkv_mono_request === false) 
-                {
-                    $renewal_order_new = wc_get_order( $renewal_order->get_id() );
-                    $new_status_mono = $renewal_order_new->get_meta('mrkv_mono_subscribe_status');
-                }
-                else
-                {
-                    $result_invoice = json_decode($mrkv_mono_request['body'], true);
-                    $new_status_mono = $result_invoice['status'];
-
-                    if(isset($mrkv_mono_request['failureReason']))
-                    {
-                        # Add message to order
-                        $renewal_order->add_order_note('failureReason: ' . wp_json_encode($mrkv_mono_request['failureReason'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
-                    }
-
-                    if(isset($mrkv_mono_request['errText']))
-                    {
-                        # Add message to order
-                        $renewal_order->add_order_note('errText: ' . wp_json_encode($mrkv_mono_request['errText'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
-                    }
-                }
-                
-
-                if($new_status_mono == 'success')
-                {
-                    return true;
-                }
-                else{
-                    return false;
-                }
             }
-
-            if(isset($mrkv_mono_invoice->failureReason))
+            elseif(isset($mrkv_mono_invoice->failureReason))
             {
                 # Add message to order
-                $renewal_order->add_order_note('failureReason: ' . wp_json_encode($mrkv_mono_invoice->failureReason, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
+                $renewal_order->add_order_note('failureReason: ' . wp_json_encode( $mrkv_mono_invoice->failureReason, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
+                return false;
             }
-
-            if(isset($mrkv_mono_invoice->errText))
+            elseif(isset($mrkv_mono_invoice->errText))
             {
                 # Add message to order
-                $renewal_order->add_order_note('errText: ' . wp_json_encode($mrkv_mono_invoice->errText, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
+                $renewal_order->add_order_note('errText: ' . wp_json_encode( $mrkv_mono_invoice->errText, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
+                return false;
             }
         }
         

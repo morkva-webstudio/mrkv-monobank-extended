@@ -152,6 +152,15 @@ function mrkv_mono_include_checkout()
     new MorkvaMonopayOrders();
 }
 
+# Regular payments with Subscriptions For WooCommerce (WP Swings)
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+if ( in_array( 'subscriptions-for-woocommerce/subscriptions-for-woocommerce.php', apply_filters( 'active_plugins', get_option( 'active_plugins' ) ) ) )
+{
+    require_once MORKVAMONOGATEWAY_DIR . 'includes/class-morkva-mono-subscribe.php';
+
+    new MorkvaMonopaySubscribe();
+}
+
 # Include styles
 add_action('admin_head', 'mrkv_mono_style_settings_checkout');
 /**
