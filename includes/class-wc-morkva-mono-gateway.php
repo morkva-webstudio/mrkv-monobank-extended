@@ -27,7 +27,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         $this->id = 'morkva-monopay';
         $this->icon = $this->get_admin_icon_url();
         $this->has_fields = true;
-        $this->method_title = __('morkva Plata by Mono Extended', 'morkva-monobank-extended');
+        $this->method_title = __('morkva Payment Gateway for Plata by Mono', 'morkva-monobank-extended');
         $this->method_description = __('Accept credit card payments on your website via morkva Monobank payment gateway.', 'morkva-monobank-extended');
         $this->supports = array('refunds', 'products');
 
@@ -501,6 +501,13 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         if ( $mrkv_mono_callback && isset($mrkv_mono_callback['reference']) ) {
             
             $mrkv_mono_order_id = (int) $mrkv_mono_callback['reference'];
+
+            # One callback per order at a time. Not 200, so Monobank sends this one again
+            if ( ! mrkv_mono_lock_order( $mrkv_mono_order_id ) ) {
+                status_header( 503 );
+                return;
+            }
+
             $mrkv_mono_order    = wc_get_order( $mrkv_mono_order_id );
 
             if ( ! $mrkv_mono_order ) {
@@ -514,7 +521,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             $webhook_invoice_id = isset($mrkv_mono_callback['invoiceId']) ? sanitize_text_field($mrkv_mono_callback['invoiceId']) : '';
             $saved_invoice_id   = $mrkv_mono_order->get_meta('mrkv_mopay_accuiring_invoice_id');
 
-            if ( ! empty($saved_invoice_id) && $saved_invoice_id !== $webhook_invoice_id ) {
+            # An order without its own invoice was never sent to Monobank: nothing can pay it here
+            if ( empty($saved_invoice_id) || $saved_invoice_id !== $webhook_invoice_id ) {
                 MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Security Alert', array(
                     'Error'    => 'Mismatch invoiceId',
                     'Saved'    => $saved_invoice_id,
@@ -532,6 +540,16 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
 
             if ( ! $remote_status_data || empty($remote_status_data->status) ) {
                 MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Verification Error', array( 'Error' => 'Failed to verify invoice status with Monobank API' ) );
+                return;
+            }
+
+            # The bank's own answer must name this order: a saved invoice ID can be copied from another order
+            if ( isset($remote_status_data->reference) && (string) $remote_status_data->reference !== (string) $mrkv_mono_callback['reference'] ) {
+                MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Security Alert', array(
+                    'Error'            => 'Invoice belongs to another order',
+                    'WebhookReference' => $mrkv_mono_callback['reference'],
+                    'APIReference'     => $remote_status_data->reference
+                ) );
                 return;
             }
 

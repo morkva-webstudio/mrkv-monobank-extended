@@ -1,11 +1,11 @@
 <?php
 /**
- * Plugin Name: morkva Plata by Mono Extended
+ * Plugin Name: morkva Payment Gateway for Plata by Mono
  * Description: Краще ніж офіційний: інтернет-еквайринг.
  * Version: 1.6.18
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires at least: 5.2
- * Requires PHP: 7.1
+ * Requires PHP: 7.4
  * WC tested up to: 11.3
  * Author: morkva
  * Author URI: https://morkva.co.ua
@@ -39,10 +39,13 @@ new MorkvaMonopayMenu();
 # Define constant of plugin direction and path
 define('MORKVAMONOGATEWAY_DIR', plugin_dir_path(__FILE__));
 define('MORKVAMONOGATEWAY_PATH', plugin_dir_url(__FILE__));
-define('MORKVAMONOGATEWAY_VERSION', '1.6.17');
+define('MORKVAMONOGATEWAY_VERSION', '1.6.18');
 
 # Require centralized debug logging (WC logger only, never a file in the plugin dir)
 require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-log.php';
+
+# Callbacks of one order are handled one by one
+require_once MORKVAMONOGATEWAY_DIR . 'includes/mrkv-mono-order-lock.php';
 
 # Add payment method to site
 add_action( 'plugins_loaded', 'mrkv_mono_init_mono_gateway_class', 11 );
