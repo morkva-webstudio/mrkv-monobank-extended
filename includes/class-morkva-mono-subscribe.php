@@ -70,8 +70,18 @@ if (!class_exists('MorkvaMonopaySubscribe'))
 		 * */
 		public function mrkv_plata_add_subscrive($post_fields, $order_id, $endpoint, $payment_type)
 		{
+			if ( '/invoice/create' !== $endpoint )
+			{
+				return $post_fields;
+			}
+
 			# Get order
 			$order = wc_get_order( $order_id );
+
+			if ( ! $order )
+			{
+				return $post_fields;
+			}
 
 			# Loop all items
 			foreach ( $order->get_items() as $item_id => $item ) 
@@ -79,7 +89,13 @@ if (!class_exists('MorkvaMonopaySubscribe'))
 				# Get product
 				$product = $item->get_product();
 
-				$_wps_sfw_product = get_post_meta( $product->get_id(), '_wps_sfw_product', true );
+				if ( ! $product )
+				{
+					continue;
+				}
+
+				# A variation keeps the subscription flag on its parent product
+				$_wps_sfw_product = get_post_meta( $item->get_product_id(), '_wps_sfw_product', true );
 
 				# Check product type
 				if( 'yes' == $_wps_sfw_product)
@@ -114,14 +130,20 @@ if (!class_exists('MorkvaMonopaySubscribe'))
 				{
 					if ( function_exists( 'wps_sfw_check_valid_subscription' ) && wps_sfw_check_valid_subscription( $subscription_id )) {
 						$wc_gateways      = WC()->payment_gateways();
-			    		$payment_gateways = $wc_gateways->get_available_payment_gateways();
+			    		# All registered gateways: the method may be hidden at checkout, renewals still charge
+			    		$payment_gateways = $wc_gateways->payment_gateways();
 			    		$mono_payment_gateway = $payment_gateways['morkva-monopay'];
 
 			    		$wps_sfw_renewal_parent_order = $order->get_meta('wps_sfw_parent_order_id');
 
 			    		$result = $mono_payment_gateway->mrkv_mono_wps_subscription_payment($order, $wps_sfw_renewal_parent_order);
 
-			    		if($result)
+			    		# Monobank is still processing the payment: the webhook marks the renewal paid
+			    		if($result === 'processing')
+			    		{
+			    			return;
+			    		}
+			    		elseif($result)
 				        {
 				            $order->payment_complete();
 				        }
