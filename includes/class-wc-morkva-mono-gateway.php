@@ -862,6 +862,16 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                     $woocommerce->cart->empty_cart();
                 }
             }
+            # monobank "expired": a hold not finalized in time (9 days), or a card-saving invoice not paid in time.
+            # The money is not taken: "Failed" with a note why (Ihor, 2026-12-23). Only an order still waiting for the money:
+            # a cancelled or a paid one keeps its status.
+            elseif ( isset($mrkv_mono_callback['status']) && 'expired' === $mrkv_mono_callback['status'] ) {
+                if ( $mrkv_mono_order->has_status( array( 'pending', 'on-hold' ) ) ) {
+                    $note_status = '[morkva plata] ' . __( 'monobank: the payment expired — the hold was not finalized in time or the invoice was not paid. The money was not charged.', 'morkva-monobank-extended' )
+                        . ' ' . __('Status changed to: ', 'morkva-monobank-extended') . wc_get_order_status_name('failed');
+                    $mrkv_mono_order->update_status('failed', $note_status, true);
+                }
+            }
         }
     }
 
