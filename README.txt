@@ -4,7 +4,7 @@ Tags: monobank, plata by mono, payment gateway, acquiring, ukraine
 Requires at least: 5.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.20
+Stable tag: 1.6.21
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,10 @@ Yes, with both the block checkout and the classic checkout.
 5. The monobank web cabinet, where you start the activation of payments on your website.
 
 == Changelog ==
+
+= 1.6.21 =
+* [dev] оновили опис плагіна
+* [dev] прибрали російський переклад
 
 = 1.6.20 =
 * [new] додали позначку в замовленні на повернення

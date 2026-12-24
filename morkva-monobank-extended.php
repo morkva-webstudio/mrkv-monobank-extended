@@ -2,7 +2,7 @@
 /**
  * Plugin Name: morkva Payment Gateway for Plata by Mono
  * Description: Card payments via Plata by Mono (monobank) for WooCommerce: block checkout, holds, refunds, subscriptions.
- * Version: 1.6.20
+ * Version: 1.6.21
  * Tested up to: 7.2
  * Requires at least: 5.2
  * Requires PHP: 7.4
@@ -39,7 +39,7 @@ new MorkvaMonopayMenu();
 # Define constant of plugin direction and path
 define('MORKVAMONOGATEWAY_DIR', plugin_dir_path(__FILE__));
 define('MORKVAMONOGATEWAY_PATH', plugin_dir_url(__FILE__));
-define('MORKVAMONOGATEWAY_VERSION', '1.6.20');
+define('MORKVAMONOGATEWAY_VERSION', '1.6.21');
 
 # Require centralized debug logging (WC logger only, never a file in the plugin dir)
 require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-log.php';
