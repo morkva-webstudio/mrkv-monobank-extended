@@ -30,11 +30,21 @@ add_action( 'before_woocommerce_init', function() {
     }
 } );
 
-# Include monopay to menu Wordpress
-require_once plugin_dir_path(__FILE__) . 'includes/class-morkva-monobank-menu.php';
+# "Settings" on the Plugins screen (the plugin has no menu item of its own)
+add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'mrkv_mono_free_action_links');
 
-# Create page and show in menu
-new MorkvaMonopayMenu();
+/**
+ * "Settings" link first in the plugin row on the Plugins screen
+ *
+ * @param array $links Plugin action links
+ * @return array
+ */
+function mrkv_mono_free_action_links($links)
+{
+    $url = admin_url('admin.php?page=wc-settings&tab=checkout&section=morkva-monopay');
+    array_unshift($links, '<a href="' . esc_url($url) . '">' . esc_html__('Settings', 'morkva-monobank-extended') . '</a>');
+    return $links;
+}
 
 # Define constant of plugin direction and path
 define('MORKVAMONOGATEWAY_DIR', plugin_dir_path(__FILE__));
@@ -43,6 +53,30 @@ define('MORKVAMONOGATEWAY_VERSION', '1.6.20');
 
 # Require centralized debug logging (WC logger only, never a file in the plugin dir)
 require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-log.php';
+require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-sidebar.php';
+require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-order-box.php';
+
+# Plata logo at the right of the order screen header (WooCommerce 9.9+)
+add_action('woocommerce_admin_order_data_header_right', 'mrkv_mono_order_header_logo');
+
+/**
+ * Plata logo in the order header, for orders paid with Plata by mono
+ *
+ * @param WC_Order $order Order
+ */
+function mrkv_mono_order_header_logo($order)
+{
+    if (!MRKV_MONO_ORDER_BOX::applies($order))
+    {
+        return;
+    }
+
+    printf(
+        '<img class="mrkv-mono-order-logo" src="%1$s" alt="Plata by mono" title="%2$s" style="display:block;height:28px;width:auto;margin-left:auto;" />',
+        esc_url(MORKVAMONOGATEWAY_PATH . 'assets/images/plata_light_bg.png'),
+        esc_attr($order->get_payment_method_title())
+    );
+}
 
 # Callbacks of one order are handled one by one
 require_once MORKVAMONOGATEWAY_DIR . 'includes/mrkv-mono-order-lock.php';
