@@ -182,39 +182,40 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 'default' => 'cancelled',
             ),
             'title_method_image' => array(
-                'title' => __( 'Image Settings', 'morkva-monobank-extended' ),
+                'title' => __( 'Logo Settings', 'morkva-monobank-extended' ),
                 'type' => 'title',
                 'description' => __( 'Configure the display of the payment method logo on the checkout page', 'morkva-monobank-extended' ),
             ),
-            'monopay_image_type_black' => array(
-                'title' => __( 'Image style', 'morkva-monobank-extended' ),
-                'type' => 'checkbox',
-                'label' => '<span></span><p style="padding: 20px;"><img src="' . MORKVAMONOGATEWAY_PATH . 'assets/images/plata_light_bg.png"></p>',
-                'default' => 'yes'
+            'logo' => array(
+                'title'       => __( 'Logo at checkout', 'morkva-monobank-extended' ),
+                'type'        => 'select',
+                'options'     => array(
+                    ''      => __( 'No logo', 'morkva-monobank-extended' ),
+                    'light' => __( 'For a light background', 'morkva-monobank-extended' ),
+                    'dark'  => __( 'For a dark background', 'morkva-monobank-extended' ),
+                ),
+                'description' => __( 'Shown next to the payment method name.', 'morkva-monobank-extended' ),
+                # Until the shop saves this field, the choice it made with the old logo fields
+                'default'     => $this->legacy_logo_variant(),
+                'desc_tip'    => true,
             ),
-            'monopay_image_type_white' => array(
-                'title' => '',
-                'type' => 'checkbox',
-                'label' => '<span></span><p style="background: #676767; padding: 20px; border-radius: 10px;"><img src="' . MORKVAMONOGATEWAY_PATH . 'assets/images/plata_dark_bg.png" ></p>',
-                'default' => 'no'
-            ),
-            'monopay_image_width' => array(
-                'title' => __( 'Image width(px)', 'morkva-monobank-extended' ),
-                'type' => 'number',
-                'label' => '',
-                'default' => ''
-            ),
-            'hide_image' => array(
-                'title' => __( 'Hide logo', 'morkva-monobank-extended' ),
-                'type' => 'checkbox',
-                'label' => '',
-                'default' => 'no' 
+            'logo_height' => array(
+                'title'             => __( 'Logo height, px', 'morkva-monobank-extended' ),
+                'type'              => 'number',
+                # One standard height for the payment logos of all morkva plugins (Ihor, 2026-12-23); a shop that
+                # set the old width keeps the same size
+                'default'           => (string) $this->legacy_logo_height(),
+                'custom_attributes' => array(
+                    'min'  => '12',
+                    'max'  => '80',
+                    'step' => '1',
+                ),
             ),
             'url_monobank_img' => array(
                 'title'       => __( 'Custom logo url', 'morkva-monobank-extended' ),
                 'type'        => 'text',
-                'desc_tip'    => false,
-                'description' => __( 'Enter full url to image', 'morkva-monobank-extended' ),
+                'desc_tip'    => true,
+                'description' => __( 'Full URL of your own image: shown instead of the Plata logo chosen above.', 'morkva-monobank-extended' ),
                 'default'     => '',
             ),
             'mono_national_cashback' => array(
@@ -453,58 +454,135 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
     }
 
     /**
-     * Add custom gateway icon
-     * 
+     * Logo next to the method name on the classic checkout (the block checkout takes get_icon_url())
+     *
      * @var string Icon
      * @var string Payment id
      * */
     function morkva_monopay_gateway_icon( $icon, $id ) {
-        if ( $id === 'morkva-monopay' && !is_admin()) {
-            if($this->get_option( 'hide_image' ) == 'no'){
-
-                $img_url = $this->get_icon_url();
-                if ( ! $img_url ) return '';
-
-                $width_btn = '';
-                if($this->get_option( 'monopay_image_width' ) != 'no' && $this->get_option( 'monopay_image_width' ) != '') {
-                    $width_btn = 'style="width: 100%; max-width: ' . $this->get_option( 'monopay_image_width' ) . 'px; padding-top: 0.6%;"';
-                } else {
-                    $width_btn = 'style="width: 100%; max-width: 100px; padding-top: 0"';
-                }
-
-                return '<img class="mrkv_plata_checkout" ' . $width_btn . ' src="' . $img_url . '" >';
-            }
-            return '';
+        if ( $id !== 'morkva-monopay' ) {
+            return $icon;
         }
-        elseif ($id === 'morkva-monopay' && is_admin() ) {
+
+        if ( is_admin() ) {
             $admin_url = $this->get_admin_icon_url();
             // Return the image tag specifically for the admin table
             return '<img src="' . esc_url( $admin_url ) . '" alt="' . esc_attr( $this->title ) . '" style="max-width: 100px; height: auto;" />';
         }
-        return $icon;
+
+        $url = $this->get_icon_url();
+
+        if ( '' === $url ) {
+            return '';
+        }
+
+        return '<img class="mrkv_plata_checkout" style="' . esc_attr( $this->logo_style() ) . '" src="' . esc_url( $url ) . '" alt="Plata by mono" />';
     }
 
     /**
-     * Get gateway icon url
-     * */
+     * Checkout logo URL, or an empty string when the shop shows none
+     *
+     * @return string
+     */
     public function get_icon_url()
     {
-        if($this->get_option( 'hide_image' ) == 'no'){
-            if($this->get_option( 'url_monobank_img' )){
-                return $this->get_option( 'url_monobank_img' ); 
-            }
-            else{
-                if($this->get_option( 'monopay_image_type_white' ) != 'no')
-                {
-                    return plugins_url( '../assets/images/plata_dark_bg.png', __FILE__ );    
-                }
-                else{
-                    return plugins_url( '../assets/images/plata_light_bg.png', __FILE__ ); 
-                }
-            }
+        $variant = $this->logo_variant();
+
+        if ( '' === $variant ) {
+            return '';
         }
 
-        return '';
+        if ( $this->get_option( 'url_monobank_img' ) ) {
+            return (string) $this->get_option( 'url_monobank_img' );
+        }
+
+        return self::logo_urls()[ $variant ];
+    }
+
+    /**
+     * The Plata logos to choose from: variant => URL
+     *
+     * @return array<string,string>
+     */
+    public static function logo_urls()
+    {
+        return array(
+            'light' => MORKVAMONOGATEWAY_PATH . 'assets/images/plata_light_bg.png',
+            'dark'  => MORKVAMONOGATEWAY_PATH . 'assets/images/plata_dark_bg.png',
+        );
+    }
+
+    /**
+     * Chosen logo: "light", "dark" or "" (none)
+     *
+     * @return string
+     */
+    public function logo_variant()
+    {
+        if ( ! isset( $this->settings['logo'] ) ) {
+            return $this->legacy_logo_variant();
+        }
+
+        $variant = (string) $this->settings['logo'];
+
+        return isset( self::logo_urls()[ $variant ] ) ? $variant : '';
+    }
+
+    /**
+     * The logo the old fields (before 1.7.0) chose: "Hide logo", then "dark" only when its box was checked
+     *
+     * @return string
+     */
+    public function legacy_logo_variant()
+    {
+        $old = (array) get_option( 'woocommerce_morkva-monopay_settings', array() );
+
+        if ( isset( $old['hide_image'] ) && 'yes' === $old['hide_image'] ) {
+            return '';
+        }
+
+        return isset( $old['monopay_image_type_white'] ) && 'yes' === $old['monopay_image_type_white'] ? 'dark' : 'light';
+    }
+
+    /**
+     * Height that keeps the size the old "Image width(px)" gave the Plata logo (232 × 48), or 24
+     *
+     * @return int
+     */
+    public function legacy_logo_height()
+    {
+        $old   = (array) get_option( 'woocommerce_morkva-monopay_settings', array() );
+        $width = isset( $old['monopay_image_width'] ) ? absint( $old['monopay_image_width'] ) : 0;
+
+        return $width ? max( 12, min( 80, (int) round( $width * 48 / 232 ) ) ) : 24;
+    }
+
+    /**
+     * Inline size of the checkout logo: the height chosen, or the old width / 100 px until the shop saves
+     *
+     * @return string
+     */
+    public function logo_style()
+    {
+        if ( isset( $this->settings['logo'] ) ) {
+            return 'height:' . $this->logo_height() . 'px;width:auto;max-width:100%;display:inline-block;vertical-align:middle;';
+        }
+
+        $width = absint( $this->get_option( 'monopay_image_width' ) );
+
+        return 'width:100%;max-width:' . ( $width ? $width : 100 ) . 'px;padding-top:' . ( $width ? '0.6%' : '0' ) . ';';
+    }
+
+    /**
+     * Checkout logo height in pixels, 12–80 (24 by default)
+     *
+     * @return int
+     */
+    public function logo_height()
+    {
+        $height = (int) $this->get_option( 'logo_height', 24 );
+
+        return $height ? max( 12, min( 80, $height ) ) : 24;
     }
 
     public function get_admin_icon_url()
@@ -960,6 +1038,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
      * */
     public function mrkv_mono_scripts_settings(){
         wp_enqueue_script('monopay-setting-script', MORKVAMONOGATEWAY_PATH . 'assets/js/monopay-setting-script.js', array('jquery'), MORKVAMONOGATEWAY_VERSION, true);
+        wp_localize_script('monopay-setting-script', 'MrkvMonoAdmin', array('logos' => self::logo_urls()));
     }
 
     /**
