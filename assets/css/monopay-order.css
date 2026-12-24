@@ -1,0 +1,52 @@
+/* Order screen: morkva mark at the right of the Plata by mono box title, before the box arrows. */
+#mrkv_monopay_order .hndle::after {
+	content: "";
+	flex: none;
+	width: 44px;
+	height: 16px;
+	margin: 0 4px 0 auto;
+	background: url(../images/morkva-mark.svg) no-repeat right center / contain;
+}
+
+#mrkv_monopay_order .mrkv-mono-box__details {
+	border: 0;
+}
+
+#mrkv_monopay_order .mrkv-mono-box__details th,
+#mrkv_monopay_order .mrkv-mono-box__details td {
+	padding: 4px 6px;
+}
+
+#mrkv_monopay_order .mrkv-mono-box__details td {
+	word-break: break-all;
+}
+
+.mrkv-mono-hold input[type="text"] {
+	width: 100%;
+}
+
+.mrkv-mono-hold__buttons {
+	display: flex;
+	gap: 4px;
+}
+
+/* The status button under the details table: as much space above it as under it (Ihor, 2026-12-24). */
+#mrkv_monopay_order .mrkv-mono-box__details + .mrkv-mono-status {
+	margin-top: 12px;
+}
+
+.mrkv-mono-status__result {
+	margin: 6px 0 0;
+}
+
+.mrkv-mono-status__result:empty {
+	display: none;
+}
+
+.mrkv-mono-status__result.is-ok {
+	color: #00a32a;
+}
+
+.mrkv-mono-status__result.is-error {
+	color: #d63638;
+}
