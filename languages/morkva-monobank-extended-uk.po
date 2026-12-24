@@ -513,8 +513,8 @@ msgstr "{order_id} - ID замовлення."
 
 #. Description of the plugin
 #| msgid "Краще ніж офіційний: інтернет-еквайринг, Checkout by mono."
-msgid "Краще ніж офіційний: інтернет-еквайринг."
-msgstr "Краще ніж офіційний: інтернет-еквайринг."
+msgid "Card payments via Plata by Mono (monobank) for WooCommerce: block checkout, holds, refunds, subscriptions."
+msgstr "Оплата карткою через Plata by Mono (monobank) для WooCommerce: блоковий чекаут, холдування, повернення, підписки."
 
 #: includes/class-wc-morkva-mono-gateway.php:125
 msgid ""

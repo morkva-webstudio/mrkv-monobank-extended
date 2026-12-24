@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: morkva Payment Gateway for Plata by Mono
- * Description: Краще ніж офіційний: інтернет-еквайринг.
+ * Description: Card payments via Plata by Mono (monobank) for WooCommerce: block checkout, holds, refunds, subscriptions.
  * Version: 1.6.20
  * Tested up to: 7.2
  * Requires at least: 5.2
