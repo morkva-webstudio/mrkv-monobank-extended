@@ -30,6 +30,11 @@
 	gap: 4px;
 }
 
+/* The status button under the details table: as much space above it as under it (Ihor, 2026-12-24). */
+#mrkv_monopay_order .mrkv-mono-box__details + .mrkv-mono-status {
+	margin-top: 12px;
+}
+
 .mrkv-mono-status__result {
 	margin: 6px 0 0;
 }
