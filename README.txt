@@ -4,7 +4,7 @@ Tags: monobank, plata by mono, payment gateway, acquiring, ukraine
 Requires at least: 5.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.21
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -120,7 +120,7 @@ Yes, with both the block checkout and the classic checkout.
 
 == Changelog ==
 
-= 1.6.21 =
+= 1.7.0 =
 * [dev] оновили опис плагіна
 * [dev] прибрали російський переклад
 
