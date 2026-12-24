@@ -15,6 +15,12 @@ if (!class_exists('MorkvaMonopayOrders'))
 	class MorkvaMonopayOrders
 	{
 		/**
+		 * Set while the "Finalize" button of the box finalizes a hold: the status change that follows must not
+		 * finalize it a second time (mrkv_monopay_finalize_hold / mrkv_mono_return_payment).
+		 */
+		private static $mrkv_mono_hold_finalizing = false;
+
+		/**
 		 * Constructor for add orders data
 		 * */
 		function __construct()
@@ -72,7 +78,7 @@ if (!class_exists('MorkvaMonopayOrders'))
             $payment_method = $order->get_payment_method();
 
             # Check monopay method
-            if('morkva-monopay' == $payment_method)
+            if('morkva-monopay' == $payment_method && ! self::$mrkv_mono_hold_finalizing)
             {
             	$wc_gateways      = WC()->payment_gateways();
 	    		$payment_gateways = $wc_gateways->get_available_payment_gateways();
@@ -285,7 +291,23 @@ if (!class_exists('MorkvaMonopayOrders'))
 			            else
 			            {
 			            	$order->add_order_note(__('Hold finalized', 'morkva-monobank-extended'));
-			            	$order->payment_complete($order->get_meta('mrkv_mopay_accuiring_invoice_id'));
+			            	# The money is taken: the payment status and the charged amount (kopecks), as the "success" webhook
+			            	# would write them; that webhook is dropped as the order is paid by now.
+			            	$mrkv_mono_final_kopecks = (int)((float)$finalization_amount * 100 + 0.5);
+			            	$order->update_meta_data('mrkv_mopay_accuiring_status', 'success');
+			            	$order->update_meta_data('mrkv_mopay_accuiring_payment_amount', $mrkv_mono_final_kopecks);
+			            	$order->update_meta_data('mrkv_mopay_accuiring_payment_amount_final', $mrkv_mono_final_kopecks);
+			            	# The status of the "Hold finalization status" setting, as when the hold is finalized by a status change
+			            	$mrkv_mono_final_status = $mono_payment_gateway->get_mrkv_mono_hold_status_final() ?: 'completed';
+			            	$mrkv_mono_force_status = function() use ($mrkv_mono_final_status) { return $mrkv_mono_final_status; };
+			            	add_filter('woocommerce_payment_complete_order_status', $mrkv_mono_force_status, 999);
+			            	self::$mrkv_mono_hold_finalizing = true;
+			            	try {
+			            		$order->payment_complete($order->get_meta('mrkv_mopay_accuiring_invoice_id'));
+			            	} finally {
+			            		self::$mrkv_mono_hold_finalizing = false;
+			            		remove_filter('woocommerce_payment_complete_order_status', $mrkv_mono_force_status, 999);
+			            	}
 			            }
 			        } catch (\Exception $e) {
 			            $order->add_order_note(__('Hold cancellation error: ', 'morkva-monobank-extended') . $e->getMessage());
