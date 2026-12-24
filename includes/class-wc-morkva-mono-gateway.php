@@ -36,7 +36,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         $this->init_settings();
 
         # Get settings
-        $this->title = $this->get_option('title');
+        # An empty title saved by an earlier version ("Enable" in the payments list) shows the default one
+        $this->title = '' !== trim( (string) $this->get_option('title') ) ? $this->get_option('title') : $this->default_title();
         $this->description  = $this->get_option( 'description' );
         $this->mrkv_mono_token = $this->get_option('API_KEY');
 
@@ -66,6 +67,16 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             self::$cached_raw_input = file_get_contents( 'php://input' );
         }
         return self::$cached_raw_input;
+    }
+
+    /**
+     * Title of the method at checkout when the shop has not set its own
+     *
+     * @return string
+     */
+    public function default_title()
+    {
+        return __( 'Pay by card — Plata by mono', 'morkva-monobank-extended' );
     }
 
     /**
@@ -102,7 +113,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 'title' => __( 'Title', 'morkva-monobank-extended' ),
                 'type' => 'text',
                 'description' => __( 'This controls the title which the user sees during checkout.', 'morkva-monobank-extended' ),
-                'default' => '',
+                # Not empty: a method switched on with "Enable" in the payments list has no title otherwise
+                'default' => $this->default_title(),
                 'desc_tip' => true,
             ),
             'description' => array(
@@ -114,7 +126,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             'payment_destination_template' => array(
                 'title'       => __( 'Payment destination', 'morkva-monobank-extended' ),
                 'type'        => 'text',
-                'description' => __( 'Template for the "description" field sent to LiqPay (shown to customer as payment purpose). Available shortcodes: {order_id}, {billing_first_name}, {billing_last_name}. Leave empty to keep default behavior.', 'morkva-monobank-extended' ) . '<br>' . __( 'Shortcodes:', 'morkva-monobank-extended' ) . '<br>' . __( '{billing_first_name} - The buyer\'s name as listed in the order\'s payment details,', 'morkva-monobank-extended' ) . '<br>' . __( '{billing_last_name} - the buyer\'s last name as listed in the order\'s billing information,', 'morkva-monobank-extended' ) . '<br>' . __( '{order_id} - Order ID.', 'morkva-monobank-extended' ),
+                'description' => __( 'Template for the "description" field sent to monobank (shown to customer as payment purpose). Available shortcodes: {order_id}, {billing_first_name}, {billing_last_name}. Leave empty to keep default behavior.', 'morkva-monobank-extended' ) . '<br>' . __( 'Shortcodes:', 'morkva-monobank-extended' ) . '<br>' . __( '{billing_first_name} - The buyer\'s name as listed in the order\'s payment details,', 'morkva-monobank-extended' ) . '<br>' . __( '{billing_last_name} - the buyer\'s last name as listed in the order\'s billing information,', 'morkva-monobank-extended' ) . '<br>' . __( '{order_id} - Order ID.', 'morkva-monobank-extended' ),
                 'placeholder' => __( 'Оплата за замовлення №{order_id} від {billing_last_name} {billing_first_name}', 'morkva-monobank-extended' ),
                 'default'     => '',
                 'desc_tip'    => false,
@@ -122,7 +134,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             'API_KEY' => array(
                 'title' => __( 'Api token', 'morkva-monobank-extended' ),
                 'type' => 'text',
-                'description' => __( 'You can find out your X-Token by the link: <a href="https://web.monobank.ua/" target="blank">web.monobank.ua</a>', 'morkva-monobank-extended' ) . __( '<br>After receiving the API token and activating your merchant, write to Monobank\'s support chat<br> to activate a redirect to the site\'s thank you page (the plugin transmits the page URL via API).<br> Tell support that you are using the morkva plugin.', 'morkva-monobank-extended' ),
+                'description' => __( 'You can find out your X-Token by the link: <a href="https://web.monobank.ua/" target="blank">web.monobank.ua</a>', 'morkva-monobank-extended' ),
                 'default' => '',
             ),
             'monopay_order_status' => array(
@@ -132,63 +144,6 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 'label' => __( 'Courier', 'morkva-monobank-extended' ),
                 'options' => $correct_order_statuses,
                 'default' => 'processing',
-            ),
-            'use_holds' => array(
-                'title' => __('Holds', 'morkva-monobank-extended'),
-                'label' => '<span>' . __( 'Enable', 'morkva-monobank-extended' )  . '</span>',
-                'type' => 'checkbox',
-                'default' => 'false',
-                'description' => __( 'The payment is held for 9 days. After this period, the payment is automatically cancelled. You can finalize it manually from the order page, or it will be finalized automatically when the status changes.', 'morkva-monobank-extended' ) . '<br>' . __( 'If a hold is automatically canceled, the order status will not change automatically. Check the order status by clicking the "Check Status" button.', 'morkva-monobank-extended' ),
-            ),
-            'hold_finale_status' => array(
-                'title' => __( 'Automatic finalization of holding when the order status changes', 'morkva-monobank-extended' ),
-                'type' => 'select',
-                'description' => '<br>',
-                'options' => $correct_order_statuses,
-                'default' => 'completed',
-            ),
-            'hold_cancel_status' => array(
-                'title' => __( 'Automatic cancellation of holding when the order status changes', 'morkva-monobank-extended' ),
-                'type' => 'select',
-                'description' => '<br>',
-                'options' => $correct_order_statuses,
-                'default' => 'cancelled',
-            ),
-            'title_method_image' => array(
-                'title' => __( 'Image Settings', 'morkva-monobank-extended' ),
-                'type' => 'title',
-                'description' => __( 'Configure the display of the payment method logo on the checkout page', 'morkva-monobank-extended' ),
-            ),
-            'monopay_image_type_black' => array(
-                'title' => __( 'Image style', 'morkva-monobank-extended' ),
-                'type' => 'checkbox',
-                'label' => '<span></span><p style="padding: 20px;"><img src="' . MORKVAMONOGATEWAY_PATH . 'assets/images/plata_light_bg.png"></p>',
-                'default' => 'yes'
-            ),
-            'monopay_image_type_white' => array(
-                'title' => '',
-                'type' => 'checkbox',
-                'label' => '<span></span><p style="background: #676767; padding: 20px; border-radius: 10px;"><img src="' . MORKVAMONOGATEWAY_PATH . 'assets/images/plata_dark_bg.png" ></p>',
-                'default' => 'no'
-            ),
-            'monopay_image_width' => array(
-                'title' => __( 'Image width(px)', 'morkva-monobank-extended' ),
-                'type' => 'number',
-                'label' => '',
-                'default' => ''
-            ),
-            'hide_image' => array(
-                'title' => __( 'Hide logo', 'morkva-monobank-extended' ),
-                'type' => 'checkbox',
-                'label' => '',
-                'default' => 'no' 
-            ),
-            'url_monobank_img' => array(
-                'title'       => __( 'Custom logo url', 'morkva-monobank-extended' ),
-                'type'        => 'text',
-                'desc_tip'    => false,
-                'description' => __( 'Enter full url to image', 'morkva-monobank-extended' ),
-                'default'     => '',
             ),
             'title_test_mode' => array(
                 'title' => __( 'Test mode Settings', 'morkva-monobank-extended' ),
@@ -212,6 +167,68 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 'type' => 'text',
                 'description' => __( 'You can find out your Test Token by the link: <a href="https://api.monobank.ua/" target="blank">api.monobank.ua</a>', 'morkva-monobank-extended' ),
                 'default' => '',
+            ),
+            'title_holds' => array(
+                'title' => __( 'Holds', 'morkva-monobank-extended' ),
+                'type'  => 'title',
+            ),
+            'use_holds' => array(
+                'title' => __('Use holds', 'morkva-monobank-extended'),
+                'label' => '<span>' . __( 'Enable', 'morkva-monobank-extended' )  . '</span>',
+                'type' => 'checkbox',
+                'default' => 'false',
+                'description' => __( 'The payment is held for 9 days. After this period, the payment is automatically cancelled. You can finalize it manually from the order page, or it will be finalized automatically when the status changes.', 'morkva-monobank-extended' ) . '<br>' . __( 'If a hold is automatically canceled, the order status will not change automatically. Check the order status by clicking the "Check Status" button.', 'morkva-monobank-extended' ),
+            ),
+            'hold_finale_status' => array(
+                'title' => __( 'Automatic finalization of holding when the order status changes', 'morkva-monobank-extended' ),
+                'type' => 'select',
+                'description' => '<br>',
+                'options' => $correct_order_statuses,
+                'default' => 'completed',
+            ),
+            'hold_cancel_status' => array(
+                'title' => __( 'Automatic cancellation of holding when the order status changes', 'morkva-monobank-extended' ),
+                'type' => 'select',
+                'description' => '<br>',
+                'options' => $correct_order_statuses,
+                'default' => 'cancelled',
+            ),
+            'title_method_image' => array(
+                'title' => __( 'Logo Settings', 'morkva-monobank-extended' ),
+                'type' => 'title',
+                'description' => __( 'Configure the display of the payment method logo on the checkout page', 'morkva-monobank-extended' ),
+            ),
+            'logo' => array(
+                'title'       => __( 'Logo at checkout', 'morkva-monobank-extended' ),
+                'type'        => 'select',
+                'options'     => array(
+                    ''      => __( 'No logo', 'morkva-monobank-extended' ),
+                    'light' => __( 'For a light background', 'morkva-monobank-extended' ),
+                    'dark'  => __( 'For a dark background', 'morkva-monobank-extended' ),
+                ),
+                'description' => __( 'Shown next to the payment method name.', 'morkva-monobank-extended' ),
+                # Until the shop saves this field, the choice it made with the old logo fields
+                'default'     => $this->legacy_logo_variant(),
+                'desc_tip'    => true,
+            ),
+            'logo_height' => array(
+                'title'             => __( 'Logo height, px', 'morkva-monobank-extended' ),
+                'type'              => 'number',
+                # One standard height for the payment logos of all morkva plugins (Ihor, 2026-12-23); a shop that
+                # set the old width keeps the same size
+                'default'           => (string) $this->legacy_logo_height(),
+                'custom_attributes' => array(
+                    'min'  => '12',
+                    'max'  => '80',
+                    'step' => '1',
+                ),
+            ),
+            'url_monobank_img' => array(
+                'title'       => __( 'Custom logo url', 'morkva-monobank-extended' ),
+                'type'        => 'text',
+                'desc_tip'    => true,
+                'description' => __( 'Full URL of your own image: shown instead of the Plata logo chosen above.', 'morkva-monobank-extended' ),
+                'default'     => '',
             ),
             'mono_national_cashback' => array(
                 'title' => __( 'National cashback', 'morkva-monobank-extended' ),
@@ -247,28 +264,40 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
     }
 
     public function admin_options() {
-        $back_link = admin_url( 'admin.php?page=wc-settings&tab=checkout' );
+        # The method description is a marketing line kept for the payments list, not repeated here
+        MRKV_MONO_SIDEBAR::header( $this->get_method_title() );
         ?>
-        <div class="morkva-settings-wrapper" style="display: flex; justify-content: space-between; align-items: flex-start; margin-top: 20px;">
-            
-            <div class="morkva-settings-main" style="flex: 3;">
-                <h2 class="wc-admin-header">
-                    <small>
-                        <a href="<?php echo esc_url( $back_link ); ?>" aria-label="<?php esc_attr_e( 'Return to payments', 'morkva-monobank-extended' ); ?>">
-                            <span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span>
-                        </a>
-                    </small>
-                    <?php echo esc_html( $this->method_title ); ?>
-                </h2>
-
-                <?php echo wp_kses_post( wpautop( $this->method_description ) ); ?>
-                
+        <div class="mrkv-mono-settings">
+            <div class="mrkv-mono-settings__main">
                 <table class="form-table">
                     <?php $this->generate_settings_html(); ?>
                 </table>
+                <?php $this->help_box(); ?>
             </div>
 
             <?php do_action('mrkv_mono_plata_settings_sidebar'); ?>
+        </div>
+        <?php
+    }
+
+    /**
+     * Under the settings: return to the site, callback URL, log — what the shop may need to know or ask for
+     */
+    private function help_box() {
+        ?>
+        <div class="mrkv-mono-help">
+            <h3><?php esc_html_e( 'Return to the site after payment', 'morkva-monobank-extended' ); ?></h3>
+            <p class="description"><?php esc_html_e( 'After payment, monobank shows its result page. To send buyers to your Thank you page automatically, write to monobank support chat after your merchant is activated and ask them to turn on the redirect; tell them you use the morkva plugin. The plugin already sends the return address — the Thank you page of the order — with every payment.', 'morkva-monobank-extended' ); ?></p>
+
+            <h3><?php esc_html_e( 'Callback URL', 'morkva-monobank-extended' ); ?></h3>
+            <p><code class="mrkv-mono-callback-url"><?php echo esc_html( WC()->api_request_url( 'morkva-monopay' ) ); ?></code></p>
+            <p class="description"><?php esc_html_e( 'For information: the plugin sends this address with every payment, so nothing needs to be set in the monobank cabinet. monobank reports payment results to it; it must stay reachable (not blocked by a firewall or a maintenance mode).', 'morkva-monobank-extended' ); ?></p>
+
+            <h3><?php esc_html_e( 'Log', 'morkva-monobank-extended' ); ?></h3>
+            <p class="description"><?php
+                /* translators: %s: log source name */
+                echo esc_html( sprintf( __( 'Requests to monobank and its callbacks are written to WooCommerce → Status → Logs, source "%s", while "Debug log" above is on (it is on by default). The API token is never written.', 'morkva-monobank-extended' ), MRKV_MONO_LOG::SOURCE ) );
+            ?></p>
         </div>
         <?php
     }
@@ -437,58 +466,135 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
     }
 
     /**
-     * Add custom gateway icon
-     * 
+     * Logo next to the method name on the classic checkout (the block checkout takes get_icon_url())
+     *
      * @var string Icon
      * @var string Payment id
      * */
     function morkva_monopay_gateway_icon( $icon, $id ) {
-        if ( $id === 'morkva-monopay' && !is_admin()) {
-            if($this->get_option( 'hide_image' ) == 'no'){
-
-                $img_url = $this->get_icon_url();
-                if ( ! $img_url ) return '';
-
-                $width_btn = '';
-                if($this->get_option( 'monopay_image_width' ) != 'no' && $this->get_option( 'monopay_image_width' ) != '') {
-                    $width_btn = 'style="width: 100%; max-width: ' . $this->get_option( 'monopay_image_width' ) . 'px; padding-top: 0.6%;"';
-                } else {
-                    $width_btn = 'style="width: 100%; max-width: 100px; padding-top: 0"';
-                }
-
-                return '<img class="mrkv_plata_checkout" ' . $width_btn . ' src="' . $img_url . '" >';
-            }
-            return '';
+        if ( $id !== 'morkva-monopay' ) {
+            return $icon;
         }
-        elseif ($id === 'morkva-monopay' && is_admin() ) {
+
+        if ( is_admin() ) {
             $admin_url = $this->get_admin_icon_url();
             // Return the image tag specifically for the admin table
             return '<img src="' . esc_url( $admin_url ) . '" alt="' . esc_attr( $this->title ) . '" style="max-width: 100px; height: auto;" />';
         }
-        return $icon;
+
+        $url = $this->get_icon_url();
+
+        if ( '' === $url ) {
+            return '';
+        }
+
+        return '<img class="mrkv_plata_checkout" style="' . esc_attr( $this->logo_style() ) . '" src="' . esc_url( $url ) . '" alt="Plata by mono" />';
     }
 
     /**
-     * Get gateway icon url
-     * */
+     * Checkout logo URL, or an empty string when the shop shows none
+     *
+     * @return string
+     */
     public function get_icon_url()
     {
-        if($this->get_option( 'hide_image' ) == 'no'){
-            if($this->get_option( 'url_monobank_img' )){
-                return $this->get_option( 'url_monobank_img' ); 
-            }
-            else{
-                if($this->get_option( 'monopay_image_type_white' ) != 'no')
-                {
-                    return plugins_url( '../assets/images/plata_dark_bg.png', __FILE__ );    
-                }
-                else{
-                    return plugins_url( '../assets/images/plata_light_bg.png', __FILE__ ); 
-                }
-            }
+        $variant = $this->logo_variant();
+
+        if ( '' === $variant ) {
+            return '';
         }
 
-        return '';
+        if ( $this->get_option( 'url_monobank_img' ) ) {
+            return (string) $this->get_option( 'url_monobank_img' );
+        }
+
+        return self::logo_urls()[ $variant ];
+    }
+
+    /**
+     * The Plata logos to choose from: variant => URL
+     *
+     * @return array<string,string>
+     */
+    public static function logo_urls()
+    {
+        return array(
+            'light' => MORKVAMONOGATEWAY_PATH . 'assets/images/plata_light_bg.png',
+            'dark'  => MORKVAMONOGATEWAY_PATH . 'assets/images/plata_dark_bg.png',
+        );
+    }
+
+    /**
+     * Chosen logo: "light", "dark" or "" (none)
+     *
+     * @return string
+     */
+    public function logo_variant()
+    {
+        if ( ! isset( $this->settings['logo'] ) ) {
+            return $this->legacy_logo_variant();
+        }
+
+        $variant = (string) $this->settings['logo'];
+
+        return isset( self::logo_urls()[ $variant ] ) ? $variant : '';
+    }
+
+    /**
+     * The logo the old fields (before 1.7.0) chose: "Hide logo", then "dark" only when its box was checked
+     *
+     * @return string
+     */
+    public function legacy_logo_variant()
+    {
+        $old = (array) get_option( 'woocommerce_morkva-monopay_settings', array() );
+
+        if ( isset( $old['hide_image'] ) && 'yes' === $old['hide_image'] ) {
+            return '';
+        }
+
+        return isset( $old['monopay_image_type_white'] ) && 'yes' === $old['monopay_image_type_white'] ? 'dark' : 'light';
+    }
+
+    /**
+     * Height that keeps the size the old "Image width(px)" gave the Plata logo (232 × 48), or 24
+     *
+     * @return int
+     */
+    public function legacy_logo_height()
+    {
+        $old   = (array) get_option( 'woocommerce_morkva-monopay_settings', array() );
+        $width = isset( $old['monopay_image_width'] ) ? absint( $old['monopay_image_width'] ) : 0;
+
+        return $width ? max( 12, min( 80, (int) round( $width * 48 / 232 ) ) ) : 24;
+    }
+
+    /**
+     * Inline size of the checkout logo: the height chosen, or the old width / 100 px until the shop saves
+     *
+     * @return string
+     */
+    public function logo_style()
+    {
+        if ( isset( $this->settings['logo'] ) ) {
+            return 'height:' . $this->logo_height() . 'px;width:auto;max-width:100%;display:inline-block;vertical-align:middle;';
+        }
+
+        $width = absint( $this->get_option( 'monopay_image_width' ) );
+
+        return 'width:100%;max-width:' . ( $width ? $width : 100 ) . 'px;padding-top:' . ( $width ? '0.6%' : '0' ) . ';';
+    }
+
+    /**
+     * Checkout logo height in pixels, 12–80 (24 by default)
+     *
+     * @return int
+     */
+    public function logo_height()
+    {
+        $height = (int) $this->get_option( 'logo_height', 24 );
+
+        return $height ? max( 12, min( 80, $height ) ) : 24;
     }
 
     public function get_admin_icon_url()
@@ -756,6 +862,16 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                     $woocommerce->cart->empty_cart();
                 }
             }
+            # monobank "expired": a hold not finalized in time (9 days), or a card-saving invoice not paid in time.
+            # The money is not taken: "Failed" with a note why (Ihor, 2026-12-23). Only an order still waiting for the money:
+            # a cancelled or a paid one keeps its status.
+            elseif ( isset($mrkv_mono_callback['status']) && 'expired' === $mrkv_mono_callback['status'] ) {
+                if ( $mrkv_mono_order->has_status( array( 'pending', 'on-hold' ) ) ) {
+                    $note_status = '[morkva plata] ' . __( 'monobank: the payment expired — the hold was not finalized in time or the invoice was not paid. The money was not charged.', 'morkva-monobank-extended' )
+                        . ' ' . __('Status changed to: ', 'morkva-monobank-extended') . wc_get_order_status_name('failed');
+                    $mrkv_mono_order->update_status('failed', $note_status, true);
+                }
+            }
         }
     }
 
@@ -944,6 +1060,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
      * */
     public function mrkv_mono_scripts_settings(){
         wp_enqueue_script('monopay-setting-script', MORKVAMONOGATEWAY_PATH . 'assets/js/monopay-setting-script.js', array('jquery'), MORKVAMONOGATEWAY_VERSION, true);
+        wp_localize_script('monopay-setting-script', 'MrkvMonoAdmin', array('logos' => self::logo_urls()));
     }
 
     /**
