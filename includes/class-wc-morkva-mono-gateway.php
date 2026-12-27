@@ -759,60 +759,113 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         }
     }
 
+    /**
+     * Webhook of a renewal charged by the card token (?wc-api=morkva-monopay-subscribe).
+     * The order changes only when the invoice is its own and the bank confirms the answer.
+     */
     public function mrkv_mono_subscribe_callback_success()
     {
-        # Get content
-        $mrkv_mono_callback_json = @file_get_contents('php://input');
+        if ( isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'POST' ) {
+            return;
+        }
 
-        # Get callback data
-        $mrkv_mono_callback = json_decode($mrkv_mono_callback_json, true);
+        $mrkv_mono_callback = json_decode( (string) self::get_raw_input(), true );
 
-        # Check callback data
-        if($mrkv_mono_callback){
+        if ( ! is_array($mrkv_mono_callback) || empty($mrkv_mono_callback['reference']) || empty($mrkv_mono_callback['invoiceId']) || empty($mrkv_mono_callback['status']) ) {
+            return;
+        }
 
-            # Get response
-            $mrkv_mono_response = new \MorkvaMonoGateway\Morkva_Mono_Response($mrkv_mono_callback);
+        # Only a final answer changes the renewal
+        if ( ! in_array( $mrkv_mono_callback['status'], array( 'success', 'failure', 'failed' ), true ) ) {
+            return;
+        }
 
-            if(isset($mrkv_mono_callback['reference']))
+        $mrkv_mono_order_id = (int) $mrkv_mono_callback['reference'];
+
+        # One callback per order at a time. Not 200, so Monobank sends this one again
+        if ( ! mrkv_mono_lock_order( $mrkv_mono_order_id ) ) {
+            status_header( 503 );
+            return;
+        }
+
+        $mrkv_mono_order = wc_get_order( $mrkv_mono_order_id );
+
+        if ( ! $mrkv_mono_order || $mrkv_mono_order->is_paid() || 'processing' !== $mrkv_mono_order->get_meta('mrkv_mono_subscribe_status') ) {
+            return;
+        }
+
+        $saved_invoice_id = (string) $mrkv_mono_order->get_meta('mrkv_mono_subscribe_invoice');
+
+        if ( '' === $saved_invoice_id || $saved_invoice_id !== $mrkv_mono_callback['invoiceId'] ) {
+            MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Security Alert', array(
+                'Error' => 'Subscription webhook: mismatch invoiceId',
+                'Order' => $mrkv_mono_order_id
+            ) );
+            return;
+        }
+
+        $mrkvmonoOrder = new Morkva_Mono_Order();
+        $mrkvmonoOrder->mrkv_mono_setId($mrkv_mono_order_id);
+        $mrkvmonoOrder->mrkv_mono_setCurrency($mrkv_mono_order->get_currency());
+        $mrkv_mono_payment = new Morkva_Mono_Payment($this->mrkv_mono_getToken());
+        $mrkv_mono_payment->mrkv_mono_setOrder($mrkvmonoOrder);
+        $remote_status_data = $mrkv_mono_payment->mrkv_mono_get_invoice_status($saved_invoice_id);
+
+        $is_success = 'success' === $mrkv_mono_callback['status'];
+
+        # No answer from the bank, or it still processes a payment the webhook calls paid. Not 200, so Monobank sends this one again
+        if ( empty($remote_status_data->status) || ( $is_success && in_array( $remote_status_data->status, array( 'created', 'processing' ), true ) ) ) {
+            MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Verification Error', array( 'Error' => 'Subscription webhook: the bank has not confirmed the status', 'Order' => $mrkv_mono_order_id ) );
+            status_header( 503 );
+            return;
+        }
+
+        # A declined charge can be "expired" in the bank's answer, so for a decline it only must not be paid
+        $is_confirmed = $is_success === ( 'success' === $remote_status_data->status )
+            && ( ! isset($remote_status_data->reference) || (string) $remote_status_data->reference === (string) $mrkv_mono_order_id );
+
+        if ( $is_success && $is_confirmed ) {
+            $is_confirmed = isset($remote_status_data->amount, $remote_status_data->ccy)
+                && (int) $remote_status_data->amount === (int) round( (float) $mrkv_mono_order->get_total() * 100 )
+                && (int) $remote_status_data->ccy === $mrkvmonoOrder->mrkv_mono_getCurrency();
+        }
+
+        if ( ! $is_confirmed ) {
+            MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Security Alert', array(
+                'Error'         => 'Subscription webhook does not match the invoice in the bank',
+                'Order'         => $mrkv_mono_order_id,
+                'WebhookStatus' => $mrkv_mono_callback['status'],
+                'APIStatus'     => $remote_status_data->status
+            ) );
+            return;
+        }
+
+        $mrkv_mono_response = new \MorkvaMonoGateway\Morkva_Mono_Response($mrkv_mono_callback);
+        do_action('mrkv_mono_plata_callback', $mrkv_mono_order, $mrkv_mono_response, 'subscription');
+
+        if ( $is_success )
+        {
+            $mrkv_mono_order->update_meta_data( 'mrkv_mono_subscribe_status', 'success' );
+            $mrkv_mono_order->save();
+            $mrkv_mono_order->payment_complete();
+        }
+        else
+        {
+            if(isset($mrkv_mono_callback['failureReason']))
             {
-                $mrkv_mono_order_id = (int)$mrkv_mono_response->mrkv_mono_getOrderId();
-
-                # One callback per order at a time. Not 200, so Monobank sends this one again
-                if ( ! mrkv_mono_lock_order( $mrkv_mono_order_id ) ) {
-                    status_header( 503 );
-                    return;
-                }
-
-                $mrkv_mono_order = new WC_Order( $mrkv_mono_order_id );
-                do_action('mrkv_mono_plata_callback', $mrkv_mono_order, $mrkv_mono_response, 'subscription');
-
-                $order_statsus_payment = $mrkv_mono_order->get_meta('mrkv_mono_subscribe_status');
-
-                if($order_statsus_payment && $order_statsus_payment == 'processing' && isset($mrkv_mono_callback['status']) && $mrkv_mono_callback['status'] == 'success')
-                {
-                    $mrkv_mono_order->update_meta_data( 'mrkv_mono_subscribe_status', 'success' );
-                    $mrkv_mono_order->save();
-                    $mrkv_mono_order->payment_complete();
-                }
-                elseif($order_statsus_payment && $order_statsus_payment == 'processing' && (isset($mrkv_mono_callback['status']) && $mrkv_mono_callback['status'] == 'failed' || isset($mrkv_mono_callback['status']) && $mrkv_mono_callback['status'] == 'failure'))
-                {
-                    if(isset($mrkv_mono_callback['failureReason']))
-                    {
-                        # Add message to order
-                        $mrkv_mono_order->add_order_note('failureReason: ' . wp_json_encode( $mrkv_mono_callback['failureReason'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
-                    }
-                    elseif(isset($mrkv_mono_callback['errText']))
-                    {
-                        # Add message to order
-                        $mrkv_mono_order->add_order_note('errText: ' . wp_json_encode( $mrkv_mono_callback['errText'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
-                    }
-                    $mrkv_mono_order->update_meta_data( 'mrkv_mono_subscribe_status', 'failed' );
-                    $new_status_name = wc_get_order_status_name('failed');
-                    $note_status = '[morkva plata] ' . __('Status changed to: ', 'morkva-monobank-extended') . $new_status_name;
-                    $mrkv_mono_order->update_status('failed', $note_status, true);
-                    $mrkv_mono_order->save();
-                }   
+                # Add message to order
+                $mrkv_mono_order->add_order_note('failureReason: ' . wp_json_encode( $mrkv_mono_callback['failureReason'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
             }
+            elseif(isset($mrkv_mono_callback['errText']))
+            {
+                # Add message to order
+                $mrkv_mono_order->add_order_note('errText: ' . wp_json_encode( $mrkv_mono_callback['errText'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ), $is_customer_note = 0, $added_by_user = false);
+            }
+            $mrkv_mono_order->update_meta_data( 'mrkv_mono_subscribe_status', 'failed' );
+            $new_status_name = wc_get_order_status_name('failed');
+            $note_status = '[morkva plata] ' . __('Status changed to: ', 'morkva-monobank-extended') . $new_status_name;
+            $mrkv_mono_order->update_status('failed', $note_status, true);
+            $mrkv_mono_order->save();
         }
     }
 
