@@ -589,6 +589,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
 
             if ( ! $remote_status_data || empty($remote_status_data->status) ) {
                 MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Verification Error', array( 'Error' => 'Failed to verify invoice status with Monobank API' ) );
+                # Not 200, so Monobank sends this callback again: a payment must not get lost while its API is down
+                status_header( 503 );
                 return;
             }
 
