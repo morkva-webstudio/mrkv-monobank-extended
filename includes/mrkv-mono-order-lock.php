@@ -27,3 +27,17 @@ function mrkv_mono_lock_order( $order_id )
 
     return false;
 }
+
+/**
+ * Release the order lock before the request ends: the renewal charge holds it only until Monobank's answer is saved,
+ * a cron run may charge many renewals.
+ *
+ * @param int $order_id Order ID
+ */
+function mrkv_mono_unlock_order( $order_id )
+{
+    global $wpdb;
+
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+    $wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', 'mrkv_mono_order_' . get_current_blog_id() . '_' . (int) $order_id ) );
+}
