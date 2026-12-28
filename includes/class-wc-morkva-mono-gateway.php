@@ -570,7 +570,6 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             $webhook_invoice_id = isset($mrkv_mono_callback['invoiceId']) ? sanitize_text_field($mrkv_mono_callback['invoiceId']) : '';
             $saved_invoice_id   = $mrkv_mono_order->get_meta('mrkv_mopay_accuiring_invoice_id');
 
-            # An order without its own invoice was never sent to Monobank: nothing can pay it here
             if ( empty($saved_invoice_id) || $saved_invoice_id !== $webhook_invoice_id ) {
                 MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Security Alert', array(
                     'Error'    => 'Mismatch invoiceId',
@@ -589,12 +588,10 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
 
             if ( ! $remote_status_data || empty($remote_status_data->status) ) {
                 MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Verification Error', array( 'Error' => 'Failed to verify invoice status with Monobank API' ) );
-                # Not 200, so Monobank sends this callback again: a payment must not get lost while its API is down
                 status_header( 503 );
                 return;
             }
 
-            # The bank's own answer must name this order: a saved invoice ID can be copied from another order
             if ( isset($remote_status_data->reference) && (string) $remote_status_data->reference !== (string) $mrkv_mono_callback['reference'] ) {
                 MRKV_MONO_LOG::mrkv_mono_debug( 'Monobank Security Alert', array(
                     'Error'            => 'Invoice belongs to another order',
@@ -615,7 +612,6 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 return;
             }
 
-            # Refund in the monobank cabinet, confirmed by the bank: a note, and "Refunded" when the whole amount is back
             if ( $mrkv_mono_is_reversal && $mrkv_mono_order_is_paid ) {
                 $this->mrkv_mono_reversed_callback( $mrkv_mono_order, $mrkv_mono_callback );
                 return;
