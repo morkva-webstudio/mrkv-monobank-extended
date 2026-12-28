@@ -43,6 +43,7 @@ define('MORKVAMONOGATEWAY_VERSION', '1.6.20');
 
 # Require centralized debug logging (WC logger only, never a file in the plugin dir)
 require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-log.php';
+require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-sidebar.php';
 
 # Callbacks of one order are handled one by one
 require_once MORKVAMONOGATEWAY_DIR . 'includes/mrkv-mono-order-lock.php';
