@@ -114,7 +114,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             'payment_destination_template' => array(
                 'title'       => __( 'Payment destination', 'morkva-monobank-extended' ),
                 'type'        => 'text',
-                'description' => __( 'Template for the "description" field sent to LiqPay (shown to customer as payment purpose). Available shortcodes: {order_id}, {billing_first_name}, {billing_last_name}. Leave empty to keep default behavior.', 'morkva-monobank-extended' ) . '<br>' . __( 'Shortcodes:', 'morkva-monobank-extended' ) . '<br>' . __( '{billing_first_name} - The buyer\'s name as listed in the order\'s payment details,', 'morkva-monobank-extended' ) . '<br>' . __( '{billing_last_name} - the buyer\'s last name as listed in the order\'s billing information,', 'morkva-monobank-extended' ) . '<br>' . __( '{order_id} - Order ID.', 'morkva-monobank-extended' ),
+                'description' => __( 'Template for the "description" field sent to monobank (shown to customer as payment purpose). Available shortcodes: {order_id}, {billing_first_name}, {billing_last_name}. Leave empty to keep default behavior.', 'morkva-monobank-extended' ) . '<br>' . __( 'Shortcodes:', 'morkva-monobank-extended' ) . '<br>' . __( '{billing_first_name} - The buyer\'s name as listed in the order\'s payment details,', 'morkva-monobank-extended' ) . '<br>' . __( '{billing_last_name} - the buyer\'s last name as listed in the order\'s billing information,', 'morkva-monobank-extended' ) . '<br>' . __( '{order_id} - Order ID.', 'morkva-monobank-extended' ),
                 'placeholder' => __( 'Оплата за замовлення №{order_id} від {billing_last_name} {billing_first_name}', 'morkva-monobank-extended' ),
                 'default'     => '',
                 'desc_tip'    => false,
@@ -122,7 +122,7 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             'API_KEY' => array(
                 'title' => __( 'Api token', 'morkva-monobank-extended' ),
                 'type' => 'text',
-                'description' => __( 'You can find out your X-Token by the link: <a href="https://web.monobank.ua/" target="blank">web.monobank.ua</a>', 'morkva-monobank-extended' ) . __( '<br>After receiving the API token and activating your merchant, write to Monobank\'s support chat<br> to activate a redirect to the site\'s thank you page (the plugin transmits the page URL via API).<br> Tell support that you are using the morkva plugin.', 'morkva-monobank-extended' ),
+                'description' => __( 'You can find out your X-Token by the link: <a href="https://web.monobank.ua/" target="blank">web.monobank.ua</a>', 'morkva-monobank-extended' ),
                 'default' => '',
             ),
             'monopay_order_status' => array(
@@ -133,8 +133,35 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 'options' => $correct_order_statuses,
                 'default' => 'processing',
             ),
+            'title_test_mode' => array(
+                'title' => __( 'Test mode Settings', 'morkva-monobank-extended' ),
+                'type' => 'title',
+                'description' => __( 'To test the method\'s functionality, use test mode', 'morkva-monobank-extended' ),
+            ),
+            'enabled_test_mode' => array(
+                'title' => __( 'Test mode', 'morkva-monobank-extended' ),
+                'type' => 'checkbox',
+                'label' => '<span>' . __( 'Enable Test mode', 'morkva-monobank-extended' ) . '</span>',
+                'default' => 'no'
+            ),
+            'enabled_test_mode_admin' => array(
+                'title' => __( 'Test mode Admin', 'morkva-monobank-extended' ),
+                'type' => 'checkbox',
+                'label' => '<span>' . __( 'Enable Test Admin mode', 'morkva-monobank-extended' ) . '</span>',
+                'default' => 'no'
+            ),
+            'TEST_API_KEY' => array(
+                'title' => __( 'Test Api token', 'morkva-monobank-extended' ),
+                'type' => 'text',
+                'description' => __( 'You can find out your Test Token by the link: <a href="https://api.monobank.ua/" target="blank">api.monobank.ua</a>', 'morkva-monobank-extended' ),
+                'default' => '',
+            ),
+            'title_holds' => array(
+                'title' => __( 'Holds', 'morkva-monobank-extended' ),
+                'type'  => 'title',
+            ),
             'use_holds' => array(
-                'title' => __('Holds', 'morkva-monobank-extended'),
+                'title' => __('Use holds', 'morkva-monobank-extended'),
                 'label' => '<span>' . __( 'Enable', 'morkva-monobank-extended' )  . '</span>',
                 'type' => 'checkbox',
                 'default' => 'false',
@@ -190,29 +217,6 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 'description' => __( 'Enter full url to image', 'morkva-monobank-extended' ),
                 'default'     => '',
             ),
-            'title_test_mode' => array(
-                'title' => __( 'Test mode Settings', 'morkva-monobank-extended' ),
-                'type' => 'title',
-                'description' => __( 'To test the method\'s functionality, use test mode', 'morkva-monobank-extended' ),
-            ),
-            'enabled_test_mode' => array(
-                'title' => __( 'Test mode', 'morkva-monobank-extended' ),
-                'type' => 'checkbox',
-                'label' => '<span>' . __( 'Enable Test mode', 'morkva-monobank-extended' ) . '</span>',
-                'default' => 'no'
-            ),
-            'enabled_test_mode_admin' => array(
-                'title' => __( 'Test mode Admin', 'morkva-monobank-extended' ),
-                'type' => 'checkbox',
-                'label' => '<span>' . __( 'Enable Test Admin mode', 'morkva-monobank-extended' ) . '</span>',
-                'default' => 'no'
-            ),
-            'TEST_API_KEY' => array(
-                'title' => __( 'Test Api token', 'morkva-monobank-extended' ),
-                'type' => 'text',
-                'description' => __( 'You can find out your Test Token by the link: <a href="https://api.monobank.ua/" target="blank">api.monobank.ua</a>', 'morkva-monobank-extended' ),
-                'default' => '',
-            ),
             'mono_national_cashback' => array(
                 'title' => __( 'National cashback', 'morkva-monobank-extended' ),
                 'type' => 'title',
@@ -255,9 +259,32 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 <table class="form-table">
                     <?php $this->generate_settings_html(); ?>
                 </table>
+                <?php $this->help_box(); ?>
             </div>
 
             <?php do_action('mrkv_mono_plata_settings_sidebar'); ?>
+        </div>
+        <?php
+    }
+
+    /**
+     * Under the settings: return to the site, callback URL, log — what the shop may need to know or ask for
+     */
+    private function help_box() {
+        ?>
+        <div class="mrkv-mono-help">
+            <h3><?php esc_html_e( 'Return to the site after payment', 'morkva-monobank-extended' ); ?></h3>
+            <p class="description"><?php esc_html_e( 'After payment, monobank shows its result page. To send buyers to your Thank you page automatically, write to monobank support chat after your merchant is activated and ask them to turn on the redirect; tell them you use the morkva plugin. The plugin already sends the return address — the Thank you page of the order — with every payment.', 'morkva-monobank-extended' ); ?></p>
+
+            <h3><?php esc_html_e( 'Callback URL', 'morkva-monobank-extended' ); ?></h3>
+            <p><code class="mrkv-mono-callback-url"><?php echo esc_html( WC()->api_request_url( 'morkva-monopay' ) ); ?></code></p>
+            <p class="description"><?php esc_html_e( 'For information: the plugin sends this address with every payment, so nothing needs to be set in the monobank cabinet. monobank reports payment results to it; it must stay reachable (not blocked by a firewall or a maintenance mode).', 'morkva-monobank-extended' ); ?></p>
+
+            <h3><?php esc_html_e( 'Log', 'morkva-monobank-extended' ); ?></h3>
+            <p class="description"><?php
+                /* translators: %s: log source name */
+                echo esc_html( sprintf( __( 'Requests to monobank and its callbacks are written to WooCommerce → Status → Logs, source "%s", while "Debug log" above is on (it is on by default). The API token is never written.', 'morkva-monobank-extended' ), MRKV_MONO_LOG::SOURCE ) );
+            ?></p>
         </div>
         <?php
     }
