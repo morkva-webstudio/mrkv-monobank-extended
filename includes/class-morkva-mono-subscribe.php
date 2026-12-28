@@ -136,7 +136,13 @@ if (!class_exists('MorkvaMonopaySubscribe'))
 
 			    		$wps_sfw_renewal_parent_order = $order->get_meta('wps_sfw_parent_order_id');
 
-			    		$result = $mono_payment_gateway->mrkv_mono_wps_subscription_payment($order, $wps_sfw_renewal_parent_order);
+			    		# Monobank may send its webhook before the answer is saved: the webhook waits for this lock and then finds "processing"
+			    		mrkv_mono_lock_order($order_id);
+			    		try {
+			    			$result = $mono_payment_gateway->mrkv_mono_wps_subscription_payment($order, $wps_sfw_renewal_parent_order);
+			    		} finally {
+			    			mrkv_mono_unlock_order($order_id);
+			    		}
 
 			    		# Monobank is still processing the payment: the webhook marks the renewal paid
 			    		if($result === 'processing')
