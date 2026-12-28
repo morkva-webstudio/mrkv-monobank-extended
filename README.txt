@@ -1,74 +1,122 @@
 === morkva Payment Gateway for Plata by Mono ===
 Contributors: bandido, dpmine
-Plugin Name: morkva Payment Gateway for Plata by Mono
-Tags: Plata, Моно, Монобанк, еквайринг
+Tags: monobank, plata by mono, payment gateway, acquiring, ukraine
+Requires at least: 5.2
 Tested up to: 7.2
+Requires PHP: 7.4
 Stable tag: 1.6.20
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Отримуйте кращу підтримку
+Accept card payments via Plata by Mono (monobank) in WooCommerce: block checkout, holds, refunds from the order, subscriptions, National Cashback.
 
 == Description ==
 
-Плагін додає на ваш сайт спосіб оплати через еквайринг Монобанку (прийом банківських карток).
+Accept card payments on your WooCommerce store through Plata by Mono, the internet acquiring of monobank. The order status updates on its own, and holds and refunds are handled right from the order page.
 
-Раніше плагін також підтримував Mono Checkout (швидка оплата поза стандартним чекаутом WooCommerce), однак цей функціонал було вилучено через припинення підтримки з боку API Монобанку.
+On the bank's payment page buyers can also pay with Apple Pay and Google Pay. monobank turns these options on or off for your store; the plugin does not change them.
 
-
-[&raquo; Про-версія](https://morkva.co.ua/shop/woocommerce-plata-by-mono-extended-pro/?utm_source=wporg&utm_medium=referral&utm_campaign=readme)
+[&raquo; Pro version](https://morkva.co.ua/shop/woocommerce-plata-by-mono-extended-pro/?utm_source=wporg&utm_medium=referral&utm_campaign=readme)
 
 https://www.youtube.com/watch?v=nBNLgDvOBQc
 
+= 👉 Why stores choose it =
 
-= 👉️ Переваги =
+* Works with both the block checkout and the classic (shortcode) checkout, and with High-Performance Order Storage (HPOS).
+* The payment status comes from the bank on its own (callback), and you choose which order status a paid order gets.
+* Refunds from the WooCommerce order page, full or partial. A refund made in the monobank cabinet is noted on the order too.
+* Holds: confirm or cancel the held amount by hand, or let the plugin do it when the order status changes.
+* Recurring payments with Subscriptions for WooCommerce by WP Swings.
+* National Cashback: if your store takes part in the programme, the plugin sends the product data it needs.
+* Test mode for everyone or for administrators only, so buyers never see your test payments.
+* Support in Ukrainian from the developers of the plugin.
 
+= 🛒 What the store gets =
 
-* Спосіб оплати Еквайринг
-* Національний кешбек - інструкція з налаштування в нашій базі знань… (працює в поєднанні з плагіном morkva checkbox integration)
-* Звичайні покупки та регулярні платежі (сумісний з Subscriptions For WooCommerce від WP Swings)
-* Сумісність з WooCommerce Subscriptions (від Auttomattic) доступна у Про версії
- * підтримує спосіб оплати карткою
- * підтримує спосіб доставки на відділення Нової Пошти
-* Передача статусу оплати з АРІ Монобанку (callback)
-* Можливість вибрати статус замовлення для успішних оплат
-* можливість вибрати логотип моно для білого та темного фону
+* Payment status check from the order page, in one click.
+* Payment details on the order page: invoice, amount, status, hold and refunds.
+* Your own payment purpose template.
+* The Plata by Mono logo for a light or dark background, your own logo, or none.
+* A debug log of requests and bank answers. Card tokens, emails and phone numbers are masked; entries are deleted after 7 days.
 
-= 👉️ Про-версія =
+= ⭐ Free or Pro =
 
-* Оплата частинами (як окремий метод оплати)
-* ручна перевірка статусів оплат
+The free version takes card payments with holds, refunds and WP Swings subscriptions.
 
-[&raquo; Про-версія](https://morkva.co.ua/shop/woocommerce-plata-by-mono-extended-pro/?utm_source=wporg&utm_medium=referral&utm_campaign=readme)
+Pro adds:
 
+* monobank Pay in Parts (Оплата частинами) as a separate payment method, with the number of parts and the order amount limits;
+* prepayment as a separate payment method: a fixed amount or a percentage now, the rest on delivery;
+* recurring payments with WooCommerce Subscriptions by Automattic, including a card change from My Account;
+* product codes and taxes for the built-in PRRO (cash register) of Plata by Mono;
+* automatic cancellation of the unpaid invoice by order status;
+* a postpaid receipt with morkva Checkbox Pro for prepaid orders;
+* priority support by email, chat and Telegram.
 
-= 👉️ Як підключити еквайринг =
+[&raquo; Pro version](https://morkva.co.ua/shop/woocommerce-plata-by-mono-extended-pro/?utm_source=wporg&utm_medium=referral&utm_campaign=readme)
 
-1. Відкрийте рахунок ФОП в Монобанк
-2. Зайдіть в [веб кабінет] (https://web.monobank.ua/) та підключіть онлайн-оплату для сайту (буде покроковий майстер підключення)
-3. Вам запропонує встановити офіційний плагін від моно, ввічливо відмвляємося, і встановлюємо плагін від morkva
-4. Система згенерує для вас токен АРІ, який потрібно ввести в налаштування плагіна
-5. Це ще не все - ваш магазин повинні активувати у сліубі підтримки Моно, переконайтеся, що на сайті є логотип Plata by mono, сторінка з умовами оплати і доставки, контактні дані і можливо ще якісь вимоги від банку. Моно досить лояльні, якщо швидко все зробити - активують миттєво.
-6. Все, можете приймати оплати
+= 👉 How to connect the acquiring =
 
-= 👉️ Режим тестування =
+1. Open a sole proprietor (FOP) account at monobank.
+2. In the [monobank web cabinet](https://web.monobank.ua/), turn on online payments for your website. A step-by-step wizard will guide you.
+3. The wizard offers the official monobank plugin. Install the morkva plugin instead.
+4. The cabinet creates an API token for you. Enter it in the plugin settings.
+5. monobank support has to activate your store. Make sure the website shows the Plata by Mono logo, a page with payment and delivery terms, and your contact details; the bank may ask for more. If you fix everything quickly, activation usually takes minutes.
+6. Done, you can accept payments.
 
-В плагіні є два режими для тестування: глобально для всіх, та лише для залогованих адміністраторів. В другому випадку ви можете тестувати оплати окремо від покупців.
+= 👉 Test mode =
 
-Отримати тестовий ключ АРІ [можна тут.] (https://api.monobank.ua)
+There are two test modes: for everyone, or only for logged-in administrators. In the second mode you test payments while buyers keep paying as usual.
 
-= 👉️ Як працює повернення на сторінку подяки =
+Get a test API token at [api.monobank.ua](https://api.monobank.ua/).
 
-Плагін повертає на сторінку подяки (thank you page), але є нюанс. Плагін передає значення redirect_url при кожному запиті, але по замовчуванню АРІ його не опрацьовує. Тому, після налаштування плагіна і активації вам еквайрингу службою підтримки банку, попросіть їх активувати перенаправлення покупців на сторінку подяки на вашому сайті.
+= 🛠️ For developers =
 
-Потрібна підтримка чи додатковий функціонал? support@morkva.co.ua
+Filters `mrkv_mono_plata_body_args`, `mrkv_mono_plata_header_args` and `mrkv_mono_plata_callback` change the request to the bank and the callback handling. [Documentation](https://docs.morkva.co.ua/uk/plugins/plata-by-mono-extended-fil-tri)
+
+= 🔗 External services =
+
+This plugin connects to the following services.
+
+**monobank (Plata by Mono)**, `api.monobank.ua`. Used to create an invoice when the buyer places an order, to check the payment status, to confirm or cancel a hold, and to make a refund. Sent: the API token of your store, the order amount and currency, the products (name, price, quantity, code, barcode, image link), the payment purpose, the buyer's email (for the bank receipt), and the links for the return and the callback. [Terms](https://www.monobank.ua/terms), [Plata by Mono](https://www.monobank.ua/acquiring).
+
+**morkva**, `morkva.co.ua`. On the plugin settings page the plugin loads the list of other morkva plugins for the sidebar. No data about your store or buyers is sent; the answer is cached. [Terms of use](https://morkva.co.ua/publichna-oferta/), [Privacy policy](https://morkva.co.ua/privacy-policy/).
+
+Need help or a feature? support@morkva.co.ua
+
+== Frequently Asked Questions ==
+
+= The order status does not change after payment =
+
+The bank sends the result to your website (callback). If it did not arrive, press "Check status" in the Plata by Mono block of the order. Turn on the debug log in the gateway settings to see what the bank answered.
+
+= The buyer is not returned to the thank you page =
+
+The plugin sends the return link with every payment, but monobank uses it only when it is turned on for your store. After the acquiring is activated, ask monobank support to turn on the redirect to your website.
+
+= Can I accept USD or EUR? =
+
+The plugin sends the order currency. The bank charges the buyer in hryvnias at its own rate.
+
+= How do I test payments without bothering buyers? =
+
+Turn on the test mode "for administrators only" and enter a test API token. Administrators pay in test mode, buyers pay as usual.
+
+= Does it work with WooCommerce Subscriptions? =
+
+The free version works with Subscriptions for WooCommerce by WP Swings. WooCommerce Subscriptions by Automattic is supported in Pro.
+
+= Does it work with the block checkout? =
+
+Yes, with both the block checkout and the classic checkout.
 
 == Screenshots ==
-1. Вигляд кнопки Checkout Mono на сторінці товару та способу оплати на сторінці оформлення.
-2. Налаштування еквайрингу.
-3. Налаштування тестового режиму еквайрингу.
-4. Налаштування Моно чекаут.
-5. Вигляд веб кабінету монобанку де слід розпочинати активацію оплат на сайті.
+
+1. The Plata by Mono payment method at checkout.
+2. Acquiring settings.
+3. Test mode settings.
+4. Gateway settings.
+5. The monobank web cabinet, where you start the activation of payments on your website.
 
 == Changelog ==
 
