@@ -30,11 +30,21 @@ add_action( 'before_woocommerce_init', function() {
     }
 } );
 
-# Include monopay to menu Wordpress
-require_once plugin_dir_path(__FILE__) . 'includes/class-morkva-monobank-menu.php';
+# "Settings" on the Plugins screen (the plugin has no menu item of its own)
+add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'mrkv_mono_free_action_links');
 
-# Create page and show in menu
-new MorkvaMonopayMenu();
+/**
+ * "Settings" link first in the plugin row on the Plugins screen
+ *
+ * @param array $links Plugin action links
+ * @return array
+ */
+function mrkv_mono_free_action_links($links)
+{
+    $url = admin_url('admin.php?page=wc-settings&tab=checkout&section=morkva-monopay');
+    array_unshift($links, '<a href="' . esc_url($url) . '">' . esc_html__('Settings', 'morkva-monobank-extended') . '</a>');
+    return $links;
+}
 
 # Define constant of plugin direction and path
 define('MORKVAMONOGATEWAY_DIR', plugin_dir_path(__FILE__));
