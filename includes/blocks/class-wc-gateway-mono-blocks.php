@@ -84,6 +84,8 @@ final class WC_Gateway_Morkva_Mono_Blocks extends AbstractPaymentMethodType
             'title' => $this->gateway->title,
             'description' => $this->gateway->description,
             'icon' => $this->gateway->get_icon_url(),
+            # Height chosen in the settings; 0 keeps the old look (natural size) until the shop saves them
+            'icon_height' => isset( $this->gateway->settings['logo'] ) ? $this->gateway->logo_height() : 0,
         );
 
         # Return payment data

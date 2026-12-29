@@ -1,38 +1,40 @@
 jQuery(window).on('load', function() {
-	/**
-	 * Convert checkbox to radio
-	 * */
-	function check_radio_checkbox_image(){
-		var black_checked =  jQuery('#woocommerce_morkva-monopay_monopay_image_type_black').is(':checked');
-		var white_checked =  jQuery('#woocommerce_morkva-monopay_monopay_image_type_white').is(':checked');
-
-		if(black_checked && white_checked){
-			jQuery('#woocommerce_morkva-monopay_monopay_image_type_white').prop( "checked", false );
-		}
-	}
-
-	// Convert
-	check_radio_checkbox_image();
-
-	jQuery('#woocommerce_morkva-monopay_monopay_image_type_black').change(function(){
-		if(jQuery(this).is(':checked')){
-			jQuery('#woocommerce_morkva-monopay_monopay_image_type_white').prop( "checked", false );
-		}
-		else{
-			jQuery('#woocommerce_morkva-monopay_monopay_image_type_white').prop( "checked", true );
-		}
-	});
-	jQuery('#woocommerce_morkva-monopay_monopay_image_type_white').change(function(){
-		if(jQuery(this).is(':checked')){
-			jQuery('#woocommerce_morkva-monopay_monopay_image_type_black').prop( "checked", false );
-		}
-		else{
-			jQuery('#woocommerce_morkva-monopay_monopay_image_type_black').prop( "checked", true );
-		}
-	});
-
 	if(jQuery('#woocommerce_morkva-monopay_mono_acquiring_title').length != 0){
 		jQuery('.woocommerce-save-button').prop('disabled', false);
 	}
-	
 });
+
+( function () {
+	// Live preview of the checkout logo next to its select: variant, background and height.
+	const cfg = window.MrkvMonoAdmin || {};
+	const logoSelect = document.getElementById( 'woocommerce_morkva-monopay_logo' );
+	const logoHeight = document.getElementById( 'woocommerce_morkva-monopay_logo_height' );
+
+	if ( ! logoSelect || ! cfg.logos ) {
+		return;
+	}
+
+	const preview = document.createElement( 'span' );
+	preview.className = 'mrkv-mono-logo-preview';
+	const img = document.createElement( 'img' );
+	img.alt = 'Plata by mono';
+	preview.appendChild( img );
+	logoSelect.insertAdjacentElement( 'afterend', preview );
+
+	const update = () => {
+		const variant = logoSelect.value;
+		const height = Math.min( 80, Math.max( 12, parseInt( logoHeight && logoHeight.value, 10 ) || 24 ) );
+		preview.hidden = ! cfg.logos[ variant ];
+		preview.classList.toggle( 'is-dark', 'dark' === variant );
+		if ( cfg.logos[ variant ] ) {
+			img.src = cfg.logos[ variant ];
+			img.style.height = height + 'px';
+		}
+	};
+
+	logoSelect.addEventListener( 'change', update );
+	if ( logoHeight ) {
+		logoHeight.addEventListener( 'input', update );
+	}
+	update();
+} )();
