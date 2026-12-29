@@ -36,7 +36,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
         $this->init_settings();
 
         # Get settings
-        $this->title = $this->get_option('title');
+        # An empty title saved by an earlier version ("Enable" in the payments list) shows the default one
+        $this->title = '' !== trim( (string) $this->get_option('title') ) ? $this->get_option('title') : $this->default_title();
         $this->description  = $this->get_option( 'description' );
         $this->mrkv_mono_token = $this->get_option('API_KEY');
 
@@ -66,6 +67,16 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             self::$cached_raw_input = file_get_contents( 'php://input' );
         }
         return self::$cached_raw_input;
+    }
+
+    /**
+     * Title of the method at checkout when the shop has not set its own
+     *
+     * @return string
+     */
+    public function default_title()
+    {
+        return __( 'Pay by card — Plata by mono', 'morkva-monobank-extended' );
     }
 
     /**
@@ -102,7 +113,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
                 'title' => __( 'Title', 'morkva-monobank-extended' ),
                 'type' => 'text',
                 'description' => __( 'This controls the title which the user sees during checkout.', 'morkva-monobank-extended' ),
-                'default' => '',
+                # Not empty: a method switched on with "Enable" in the payments list has no title otherwise
+                'default' => $this->default_title(),
                 'desc_tip' => true,
             ),
             'description' => array(
