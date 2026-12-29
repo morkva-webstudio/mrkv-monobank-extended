@@ -552,7 +552,8 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
             $mrkv_mono_is_reversal = isset($mrkv_mono_callback['status']) && 'reversed' === $mrkv_mono_callback['status'];
             $mrkv_mono_order_is_paid = $mrkv_mono_order->is_paid();
 
-            if ( $mrkv_mono_order_is_paid && ! $mrkv_mono_is_reversal ) {
+            # Monobank may send the card token (subscriptions) after the payment itself: a paid order without a token still takes it
+            if ( $mrkv_mono_order_is_paid && ! $mrkv_mono_is_reversal && ( $mrkv_mono_order->get_meta('mrkv_mopay_accuiring_card_token') || empty($mrkv_mono_callback['walletData']['cardToken']) ) ) {
                 return;
             }
 
@@ -603,6 +604,20 @@ class WC_Gateway_Morkva_Mono extends WC_Payment_Gateway
 
             if ( $mrkv_mono_is_reversal && $mrkv_mono_order_is_paid ) {
                 $this->mrkv_mono_reversed_callback( $mrkv_mono_order, $mrkv_mono_callback );
+                return;
+            }
+
+            # A paid order only takes the card token, from the bank's own answer; the payment is not processed again
+            if ( $mrkv_mono_order_is_paid ) {
+                $wallet_data = isset( $remote_status_data->walletData ) ? (array) $remote_status_data->walletData : array();
+
+                if ( 'success' === $real_status && ! empty( $wallet_data['cardToken'] ) && ( ! isset( $wallet_data['status'] ) || 'failed' !== $wallet_data['status'] ) ) {
+                    $mrkv_mono_order->update_meta_data( 'mrkv_mopay_accuiring_card_token', $wallet_data['cardToken'] );
+                    if ( ! empty( $wallet_data['walletId'] ) ) {
+                        $mrkv_mono_order->update_meta_data( 'mrkv_mopay_accuiring_wallet_id', $wallet_data['walletId'] );
+                    }
+                    $mrkv_mono_order->save();
+                }
                 return;
             }
 
