@@ -9,10 +9,11 @@ const Mrkv_Mono_Gateway = {
       window.wp.element.createElement(
         "span",
         null,
-        window.wp.element.createElement("img", {
+        settings_mrkv_mono.icon ? window.wp.element.createElement("img", {
           src: settings_mrkv_mono.icon,
           alt: label_mrkv_mono,
-        }),
+          style: settings_mrkv_mono.icon_height ? { height: settings_mrkv_mono.icon_height + 'px', maxHeight: settings_mrkv_mono.icon_height + 'px', width: 'auto', maxWidth: '100%' } : undefined, // WooCommerce caps label images at 24px (max-height)
+        }) : null,
         "  " + label_mrkv_mono
       )
     ),

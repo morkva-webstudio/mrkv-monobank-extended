@@ -4,7 +4,7 @@ Tags: monobank, plata by mono, payment gateway, acquiring, ukraine
 Requires at least: 5.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.20
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,19 @@ Yes, with both the block checkout and the classic checkout.
 5. The monobank web cabinet, where you start the activation of payments on your website.
 
 == Changelog ==
+
+= 1.7.0 =
+* [ui] один блок «Plata by mono» на замовленні: дані оплати, кнопка «Перевірити статус» і холд разом
+* [ui] логотип Plata на чекауті: один вибір, висота 24 px і прев'ю
+* [ui] оновили шапку й сайдбар налаштувань
+* [ui] тестовий режим і холди на своїх місцях, унизу довідка про повернення на сайт, колбек і журнал
+* [ux] «Налаштування» на сторінці «Плагіни» замість пункту в головному меню
+* [fix] спосіб оплати, увімкнений кнопкою «Увімкнути», більше не без назви на чекауті
+* [fix] прострочений холд monobank переводить замовлення в «Невдале» з нотаткою
+* [fix] завершення холду кнопкою ставить статус із налаштувань і записує списану суму
+* [fix] прибрали російський переклад
+* [fix] виправили збереження картки для регулярних платежів WP Swings, якщо monobank надсилає її після оплати
+* [dev] оновили опис плагіна
 
 = 1.6.20 =
 * [new] додали позначку в замовленні на повернення
