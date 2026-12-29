@@ -434,287 +434,47 @@ if (!class_exists('MorkvaMonopayOrders'))
 		}
 
 		/**
-	     * Generating meta boxes
-	     *
-	     * @since 1.0.0
-	     */
-	    public function mrkv_monopay_add_meta_boxes($post_type, $post)
-	    {
-	        # Check hpos
-	        if(class_exists( CustomOrdersTableController::class )){
-	            $screen = wc_get_container()->get( CustomOrdersTableController::class )->custom_orders_table_usage_is_enabled()
-	            ? wc_get_page_screen_id( 'shop-order' )
-	            : 'shop_order';
-	        }
-	        else{
-	            $screen = 'shop_order';
-	        }
+		 * "Plata by mono" box on the order screen (HPOS and posts), for orders paid with Plata by mono
+		 *
+		 * @param string $post_type Screen id
+		 * @param WP_Post|WC_Order $post Order or its post
+		 */
+		public function mrkv_monopay_add_meta_boxes($post_type, $post)
+		{
+			if ( ! function_exists( 'wc_get_order' ) ) {
+				return;
+			}
 
+			$order_screen = function_exists( 'wc_get_page_screen_id' ) ? wc_get_page_screen_id( 'shop-order' ) : 'shop_order';
+			if ( $post_type !== $order_screen && 'shop_order' !== $post_type ) {
+				return;
+			}
 
-	        if ( $post instanceof \WP_Post ) {
-                $order_id = $post->ID;
-            } elseif ( $post instanceof \WC_Order ) {
-                $order_id = $post->get_id();
-            } else {
-                $order_id = false;
-            }
+			$order = $post instanceof \WC_Order ? $post : ( $post instanceof \WP_Post ? wc_get_order( $post->ID ) : false );
+			if ( ! MRKV_MONO_ORDER_BOX::applies( $order ) ) {
+				return;
+			}
 
-	        if ($order_id) 
-	        {
-	    		 # Get order by id
-	            $order = wc_get_order($order_id);
+			# Second in the side column, under WooCommerce's "Order actions". WooCommerce registers its own
+			# "high" side boxes (actions, attribution, customer history) before this hook, so the box is
+			# moved right after "Order actions"; an admin who has dragged boxes has a saved order without
+			# this box, and WordPress would put it above (high) or below (default) all of it — placed there
+			# on the fly as well. The hold controls are in this box too (no separate "Hold payment" box).
+			add_meta_box( MRKV_MONO_ORDER_BOX::BOX_ID, 'Plata by mono', array( 'MRKV_MONO_ORDER_BOX', 'render' ), $post_type, 'side', 'high' );
+			add_filter( 'get_user_option_meta-box-order_' . $post_type, array( 'MRKV_MONO_ORDER_BOX', 'place_in_saved_order' ) );
+			MRKV_MONO_ORDER_BOX::place_after_order_actions( $post_type );
 
-            	if($order)
-            	{
-            		# Get payment method
-		            $payment_method = $order->get_payment_method();
-
-		            # Check monopay method
-		            if('morkva-monopay' == $payment_method)
-		            {
-		            	# Add metabox
-		         		add_meta_box('mrkv_monopay_order', __('Plata by Mono (morkva)', 'morkva-monobank-extended'), array( $this, 'mrkv_monopay_add_plugin_meta_box' ), $screen, 'side', 'core');   
-		            }
-
-		            if ($order->get_meta('mrkv_mopay_accuiring_use_holds') == 'hold') 
-		            {
-				        add_meta_box('mrkv_mopay_hold_amount', __('Hold payment Plata by Mono', 'morkva-monobank-extended'), array($this, 'mrkv_mopay_holds'), $screen, 'side', 'core');
-			        }
-            	}
-	    	}
-	    }
-
-	    public function mrkv_mopay_holds($post)
-	    {
-	    	if ( $post instanceof \WP_Post ) {
-                $order_id = $post->ID;
-            } elseif ( $post instanceof \WC_Order ) {
-                $order_id = $post->get_id();
-            } else {
-                $order_id = false;
-            }
-
-			if (!$order_id) {
-	            return;
-	        }
-
-	    	$order = wc_get_order($order_id);
-	        if (!$order) {
-	            return;
-	        }
-
-	        $order_status = $order->get_status();
-	        if ($order_status == 'on-hold') 
-	        {
-	            $finalize_text = __('Finalize', 'morkva-monobank-extended');
-		        $cancel_hold_text = __('Cancel hold', 'morkva-monobank-extended');
-		        $enter_amount_text = __('Enter amount', 'morkva-monobank-extended');
-		        $cancel_text = __('Cancel', 'morkva-monobank-extended');
-		        $payment_amount = intval($order->get_meta('mrkv_mopay_accuiring_payment_amount'));
-		        $payment_amount = sprintf('%.2f', $payment_amount / 100);
-
-        		?>
-		            <div id="hold_form_container">
-		                <label for="mono_amount" class="label-on-top">
-		                    <?php echo esc_html( $enter_amount_text ); ?>
-		                </label>
-		                <div class="col-sm">
-		                    <div class="input-group">
-		                        <input type="text" id="mono_amount" name="finalization_amount" required="required"
-		                               value="<?php echo esc_html( $payment_amount ); ?>"/>
-		                    </div>
-		                </div>
-		                <br/>
-		                <div class="text-left">
-		                    <a class="button button-danger" onclick="jQuery.ajax({
-		                            url: '<?php echo esc_url( admin_url( "admin-ajax.php" ) ); ?>',
-		                            type: 'POST',
-		                            data: {
-		                            	'action' : 'mrkv_mono_cancel_payment_hold',
-		                                'order_id': '<?php echo esc_html( $post->ID ); ?>',
-										'nonce': '<?php echo esc_js( wp_create_nonce( 'mrkv_mono_nonce' ) ); ?>'
-		                            },
-		                            success: function (response) {
-		                                window.location.reload();
-		                            },
-		                        })"><?php echo esc_html( $cancel_hold_text ); ?></a>                                     
-
-		                    <a class="button button-primary" onclick="jQuery.ajax({
-		                            url: '<?php echo esc_url( admin_url( "admin-ajax.php" ) ); ?>',
-		                            type: 'POST',
-		                            data: {
-		                            	'action' : 'mrkv_mono_final_payment_hold',
-		                                'order_id': '<?php echo esc_html( $post->ID ); ?>',
-		                                'finalization_amount': document.getElementById('mono_amount').value,
-										'nonce': '<?php echo esc_js( wp_create_nonce( 'mrkv_mono_nonce' ) ); ?>'
-		                            },
-		                            success: function (response) {
-		                                window.location.reload();
-		                            },
-		                        })"><?php echo esc_html( $finalize_text ); ?></a>
-		                </div>
-		            </div>
-        		<?php
-	        }
-	        else
-	        {
-	        	echo esc_html__( 'Hold is not applied to the order.', 'morkva-monobank-extended' );
-	        }
-	    }
-
-	    /**
-	     * Payment details monobank sent for the order (webhook or "Checking the status of the order"): label => value,
-	     * only the filled ones, in display order. The fee comes in kopecks.
-	     *
-	     * @param WC_Order $order Order.
-	     * @return array<string,string>
-	     */
-	    public function mrkv_mono_acquiring_details_rows($order)
-	    {
-	    	$statuses = array(
-	    		'created'    => __('Created', 'morkva-monobank-extended'),
-	    		'processing' => __('Processing', 'morkva-monobank-extended'),
-	    		'hold'       => __('Hold', 'morkva-monobank-extended'),
-	    		'success'    => __('Success', 'morkva-monobank-extended'),
-	    		'failure'    => __('Failure', 'morkva-monobank-extended'),
-	    		'reversed'   => __('Reversed', 'morkva-monobank-extended'),
-	    		'expired'    => __('Expired', 'morkva-monobank-extended'),
-	    	);
-	    	$methods = array(
-	    		'apple'  => 'Apple Pay',
-	    		'google' => 'Google Pay',
-	    	);
-
-	    	$status = (string) $order->get_meta('mrkv_mopay_accuiring_status');
-	    	$method = (string) $order->get_meta('mrkv_mopay_accuiring_payment_method');
-	    	$fee    = (string) $order->get_meta('mrkv_mopay_accuiring_fee');
-
-	    	$rows = array(
-	    		__('Status', 'morkva-monobank-extended')         => isset($statuses[$status]) ? $statuses[$status] : $status,
-	    		__('Failure reason', 'morkva-monobank-extended') => (string) $order->get_meta('mrkv_mopay_accuiring_failure_reason'),
-	    		__('Card', 'morkva-monobank-extended')           => (string) $order->get_meta('mrkv_mopay_accuiring_masked_pan'),
-	    		__('Payment system', 'morkva-monobank-extended') => (string) $order->get_meta('mrkv_mopay_accuiring_payment_system'),
-	    		__('Payment method', 'morkva-monobank-extended') => isset($methods[$method]) ? $methods[$method] : $method,
-	    		__('Approval code', 'morkva-monobank-extended')  => (string) $order->get_meta('mrkv_mopay_accuiring_approval_code'),
-	    		'RRN'                                                => (string) $order->get_meta('mrkv_mopay_accuiring_rrn'),
-	    		__('Transaction ID', 'morkva-monobank-extended') => (string) $order->get_meta('mrkv_mopay_accuiring_tran_id'),
-	    		__('Terminal ID', 'morkva-monobank-extended')    => (string) $order->get_meta('mrkv_mopay_accuiring_terminal'),
-	    		__('Fee', 'morkva-monobank-extended')            => '' === $fee ? '' : number_format((int) $fee / 100, 2, '.', '') . ' ' . $order->get_currency(),
-	    		__('Invoice ID', 'morkva-monobank-extended')     => (string) $order->get_meta('mrkv_mopay_accuiring_invoice_id'),
-	    		__('Reference', 'morkva-monobank-extended')      => (string) $order->get_meta('mrkv_mopay_accuiring_reference'),
-	    	);
-
-	    	return array_filter($rows, 'strlen');
-	    }
-
-	    /**
-	     * Logo and the payment details table of the card payment.
-	     *
-	     * @param WC_Order $order Order.
-	     */
-	    public function mrkv_mono_render_acquiring_details($order)
-	    {
-	    	echo '<p><img src="' . esc_url( MORKVAMONOGATEWAY_PATH . 'assets/images/plata_light_bg.png' ) . '" alt="Plata by mono" width="116" style="height:auto;" /></p>';
-
-	    	if ( '' === (string) $order->get_meta('mrkv_mopay_accuiring_status') ) {
-	    		echo '<p>' . esc_html__( 'Payment details appear here once monobank confirms the payment.', 'morkva-monobank-extended' ) . '</p>';
-	    	}
-
-	    	$rows = $this->mrkv_mono_acquiring_details_rows($order);
-	    	if ( ! $rows ) {
-	    		return;
-	    	}
-
-	    	echo '<table class="widefat striped" style="border:0;"><tbody>';
-	    	foreach ( $rows as $label => $value ) {
-	    		echo '<tr><th style="padding:4px 6px;">' . esc_html( $label ) . '</th><td style="padding:4px 6px;word-break:break-all;">' . esc_html( $value ) . '</td></tr>';
-	    	}
-	    	echo '</tbody></table>';
-	    }
-
-	    /**
-	     * Add metabox content
-	     * */
-	    public function mrkv_monopay_add_plugin_meta_box($post)
-	    {
-	    	if ( $post instanceof \WP_Post ) {
-                $order_id = $post->ID;
-            } elseif ( $post instanceof \WC_Order ) {
-                $order_id = $post->get_id();
-            } else {
-                $order_id = false;
-            }
-
-	        if ($order_id) 
-	        {
-	    		# Get order by id
-	            $order = wc_get_order($order_id);
-
-	            # Get payment method
-	            $payment_method = $order->get_payment_method();
-
-				do_action( 'mrkv_monobank_order_metabox_start', $order );
-
-	            # Check monopay method
-	            if('morkva-monopay' == $payment_method)
-	            {
-					# Get Acuiring invoice id
-					$mrkv_mopay_accuiring_invoice_id = $order->get_meta('mrkv_mopay_accuiring_invoice_id');
-
-					$this->mrkv_mono_render_acquiring_details($order);
-
-					if($mrkv_mopay_accuiring_invoice_id)
-					{
-						?>
-							<div style="margin-top: 15px;" class="monopay_metabox_line">
-								<div class="mrkv_mono_accuiring-status-call button button-primary"><?php echo esc_html__('Checking the status of the order', 'morkva-monobank-extended'); ?></div>
-								<svg style="display: none; position:absolute; right:0;" version="1.1" id="L9" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="30px" height="30px" x="0px" y="0px"
-									viewBox="0 0 100 100" enable-background="new 0 0 0 0" xml:space="preserve">
-									<path fill="#000" d="M73,50c0-12.7-10.3-23-23-23S27,37.3,27,50 M30.9,50c0-10.5,8.5-19.1,19.1-19.1S69.1,39.5,69.1,50">
-										<animateTransform 
-											attributeName="transform" 
-											attributeType="XML" 
-											type="rotate"
-											dur="1s" 
-											from="0 50 50"
-											to="360 50 50" 
-											repeatCount="indefinite" />
-									</path>
-								</svg>
-							</div>
-							<script>
-							jQuery(window).on('load', function() {
-								jQuery(document).on("click", ".mrkv_mono_accuiring-status-call", function(){
-									var order_id = '<?php echo esc_attr( $order->get_id() ); ?>';
-
-									if(order_id)
-									{
-										var data = {
-											action: 'mrkv_mono_accuiring_status_check',
-											order_id: order_id,
-											nonce: '<?php echo esc_js( wp_create_nonce( 'mrkv_mono_nonce' ) ); ?>'
-										};
-										jQuery.ajax({
-											url: '<?php echo esc_url( admin_url( "admin-ajax.php" ) ); ?>',
-											type: 'POST',
-											data: data,
-											beforeSend: function( xhr ) {
-												jQuery('.monopay_metabox_line svg').show();
-											},
-											success: function( data ) {
-												location.reload();
-											}
-										});
-									}
-								});
-							});
-						</script>
-						<?php
-					}
-	            }
-
-				do_action( 'mrkv_monobank_order_metabox_end', $order );
-	    	}
-	    }
+			# Meta boxes are added before the admin header prints the styles, so this still lands in <head>
+			wp_enqueue_style( 'mrkv-mono-order', MORKVAMONOGATEWAY_PATH . 'assets/css/monopay-order.css', array(), MORKVAMONOGATEWAY_VERSION );
+			wp_enqueue_script( 'mrkv-mono-order', MORKVAMONOGATEWAY_PATH . 'assets/js/monopay-order-box.js', array(), MORKVAMONOGATEWAY_VERSION, true );
+			wp_localize_script(
+				'mrkv-mono-order',
+				'MrkvMonoOrder',
+				array(
+					'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+					'checking' => __( 'Checking…', 'morkva-monobank-extended' ),
+				)
+			);
+		}
 	}
 }

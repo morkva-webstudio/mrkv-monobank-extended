@@ -54,6 +54,29 @@ define('MORKVAMONOGATEWAY_VERSION', '1.6.20');
 # Require centralized debug logging (WC logger only, never a file in the plugin dir)
 require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-log.php';
 require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-sidebar.php';
+require_once MORKVAMONOGATEWAY_DIR . 'includes/class-mrkv-mono-order-box.php';
+
+# Plata logo at the right of the order screen header (WooCommerce 9.9+)
+add_action('woocommerce_admin_order_data_header_right', 'mrkv_mono_order_header_logo');
+
+/**
+ * Plata logo in the order header, for orders paid with Plata by mono
+ *
+ * @param WC_Order $order Order
+ */
+function mrkv_mono_order_header_logo($order)
+{
+    if (!MRKV_MONO_ORDER_BOX::applies($order))
+    {
+        return;
+    }
+
+    printf(
+        '<img class="mrkv-mono-order-logo" src="%1$s" alt="Plata by mono" title="%2$s" style="display:block;height:28px;width:auto;margin-left:auto;" />',
+        esc_url(MORKVAMONOGATEWAY_PATH . 'assets/images/plata_light_bg.png'),
+        esc_attr($order->get_payment_method_title())
+    );
+}
 
 # Callbacks of one order are handled one by one
 require_once MORKVAMONOGATEWAY_DIR . 'includes/mrkv-mono-order-lock.php';
