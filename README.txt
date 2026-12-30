@@ -112,11 +112,13 @@ Yes, with both the block checkout and the classic checkout.
 
 == Screenshots ==
 
-1. The Plata by Mono payment method at checkout.
-2. Acquiring settings.
-3. Test mode settings.
-4. Gateway settings.
-5. The monobank web cabinet, where you start the activation of payments on your website.
+1. Checkout block: Plata by Mono with its logo among the payment methods. The classic checkout is supported too.
+2. Paid order: the Plata by mono box with the card, payment method, approval code, RRN, fee and invoice ID.
+3. Payment on hold: finalize the full amount or less, or cancel the hold, right from the order.
+4. Refund through Plata by Mono from the order screen, full or partial.
+5. Settings: payment purpose template, API token and the order status after payment.
+6. Settings: test mode, holds and the Plata by Mono logo at checkout.
+7. The monobank web cabinet, where you start the activation of payments on your website.
 
 == Changelog ==
 
