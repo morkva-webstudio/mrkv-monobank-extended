@@ -8,13 +8,13 @@ const Mrkv_Mono_Gateway = {
     label: window.wp.element.createElement(() =>
       window.wp.element.createElement(
         "span",
-        null,
+        { style: { display: 'inline-flex', alignItems: 'center', gap: '12px' } },
+        label_mrkv_mono,
         settings_mrkv_mono.icon ? window.wp.element.createElement("img", {
           src: settings_mrkv_mono.icon,
           alt: label_mrkv_mono,
           style: settings_mrkv_mono.icon_height ? { height: settings_mrkv_mono.icon_height + 'px', maxHeight: settings_mrkv_mono.icon_height + 'px', width: 'auto', maxWidth: '100%' } : undefined, // WooCommerce caps label images at 24px (max-height)
-        }) : null,
-        "  " + label_mrkv_mono
+        }) : null
       )
     ),
     content: htmlToElem_mrkv_mono(settings_mrkv_mono.description),
